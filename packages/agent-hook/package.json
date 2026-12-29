@@ -1,0 +1,17 @@
+{
+  "name": "@zeno/init",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "zeno": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@zeno/core": "workspace:*"
+  }
+}
