@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { LandingPage } from "@/components/LandingPage";
 import { getDefaultProjectSlug } from "@/lib/runtime";
 
 export default function HomePage() {
-  redirect(`/${getDefaultProjectSlug()}`);
+  return <LandingPage demoSlug={getDefaultProjectSlug()} />;
 }

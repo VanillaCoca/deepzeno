@@ -18,6 +18,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   AwakenedBannerState,
@@ -547,9 +548,14 @@ export function SuperMapWorkspace({
       {/* ── Top Bar ───────────────────────────────────────────────────────── */}
       <header className="topbar">
         <div className="topbar-left">
-          <span className="brand-mark" aria-hidden="true">
+          <Link
+            href="/"
+            className="brand-mark"
+            title="Back to Zeno homepage"
+            style={{ textDecoration: "none" }}
+          >
             Z
-          </span>
+          </Link>
           <span className="project-title">{data.project.name}</span>
           <button
             type="button"
