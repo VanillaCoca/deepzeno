@@ -1,36 +1,20 @@
-import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
-import { getServerLang } from "@/lib/lang-server";
+import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: {
-    default: "Zeno — The Live Decision Board for Teams & AI",
-    template: "%s · Zeno",
-  },
+  title: "Zeno v2 — Decision Ledger for Founding Teams",
   description:
-    "One calm decision board for Deciding, Decided, and Not Doing. Align teammates live with a link, and stream the exact same DECISIONS.md and MCP rules to Claude Code and Cursor.",
-  applicationName: "Zeno",
+    "Headless decision truth layer for 2–5 person AI founding teams. MCP 2026-07-28 + IDE Hooks + 1-Page SuperMap Review Board.",
 };
 
-export const viewport: Viewport = {
-  themeColor: "#FAF9F5",
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
-  children: ReactNode;
+  children: React.ReactNode;
 }>) {
-  const lang = await getServerLang();
-
   return (
-    <html lang={lang}>
-      <body className="min-h-screen bg-paper text-ink font-sans antialiased selection:bg-open-tint selection:text-ink">
-        {children}
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

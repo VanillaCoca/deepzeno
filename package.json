@@ -1,6 +1,6 @@
 {
-  "name": "deepzeno",
-  "version": "3.0.0",
+  "name": "deepzeno-v2",
+  "version": "2.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@10.32.1",
@@ -9,26 +9,28 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test packages/core/tests/*.test.ts packages/agent-hook/tests/*.test.ts && tsx evals/run_eval.ts --mock",
+    "eval": "tsx evals/run_eval.ts",
+    "eval:mock": "tsx evals/run_eval.ts --mock",
+    "zeno": "tsx packages/agent-hook/src/cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@modelcontextprotocol/server": "^2.6.0",
+    "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.104.0",
+    "diff-match-patch": "^1.0.5",
     "lucide-react": "^0.475.0",
     "next": "16.2.0",
-    "pg": "^8.13.3",
     "react": "19.0.1",
     "react-dom": "19.0.1",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.0",
+    "@types/diff-match-patch": "^1.0.36",
     "@types/node": "^22.10.0",
-    "@types/pg": "^8.11.10",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "postcss": "^8.5.0",
-    "tailwindcss": "^4.1.0",
     "tsx": "^4.19.2",
     "typescript": "^5.8.2"
   }

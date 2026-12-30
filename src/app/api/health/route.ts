@@ -1,13 +1,13 @@
-import { getStore } from "@/lib/store";
-import { handleApiError, jsonNoStore } from "../_utils";
-
-export const dynamic = "force-dynamic";
+import { NextResponse } from "next/server";
+import { isSupabaseConfigured } from "@/lib/runtime";
 
 export async function GET() {
-  try {
-    const backend = await getStore().resolveBackendMode();
-    return jsonNoStore({ ok: true, backend });
-  } catch (err) {
-    return handleApiError(err);
-  }
+  return NextResponse.json({
+    ok: true,
+    service: "zeno-v2",
+    version: "2.0.0",
+    storage: isSupabaseConfigured() ? "supabase" : "memory-demo",
+    anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
+    timestamp: new Date().toISOString(),
+  });
 }
