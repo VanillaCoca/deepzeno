@@ -13,7 +13,15 @@ import type {
 export interface ClientActor {
   userId: string;
   displayName: string;
-  authMode: "oauth_bearer" | "api_key" | "demo";
+  authMode: "oauth_bearer" | "api_key" | "session" | "demo";
+}
+
+export interface ClientProjectSummary {
+  id: string;
+  slug: string;
+  name: string;
+  trunk_version: number;
+  invite_code: string | null;
 }
 
 export interface ClientProjectPayload {
@@ -25,6 +33,8 @@ export interface ClientProjectPayload {
   subscription: Subscription;
   spentUsdThisPeriod: number;
   activeActor: ClientActor;
+  isMember: boolean;
+  projects: ClientProjectSummary[];
   reEntry: ReEntryDelta | null;
   decisionsMarkdown: string;
   entitlements: EffectiveEntitlements;

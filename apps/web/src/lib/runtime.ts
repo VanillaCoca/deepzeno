@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import {
   DEMO_PROJECT_SLUG,
   MemoryStore,
@@ -24,7 +25,10 @@ export function getZenoStore(): ZenoStore {
         process.env.SUPABASE_SERVICE_ROLE_KEY!
       );
     } else {
-      globalForZeno.__zenoStore = new MemoryStore(true);
+      const dataFile =
+        process.env.ZENO_DATA_FILE ||
+        resolve(process.cwd(), ".zeno-data/store.json");
+      globalForZeno.__zenoStore = new MemoryStore(true, dataFile);
     }
   }
   return globalForZeno.__zenoStore;

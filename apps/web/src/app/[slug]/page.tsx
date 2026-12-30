@@ -1,35 +1,37 @@
 import {
   compileDecisionsMarkdown,
   computeReEntryDelta,
-  DEMO_USERS,
   resolveEntitlements,
 } from "@zeno/core";
 import { notFound } from "next/navigation";
-import { SuperMapWorkspace } from "@/components/SuperMapWorkspace";
+import { LedgerWorkspace } from "@/components/LedgerWorkspace";
+import { getActorFromServerCookies } from "@/lib/auth";
 import type { ClientProjectPayload } from "@/lib/client-types";
-import { getZenoStore, isSupabaseConfigured } from "@/lib/runtime";
+import { getServerLang } from "@/lib/lang-server";
+import { getZenoStore } from "@/lib/runtime";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProjectPage({
-  params,
-  searchParams,
-}: {
+export default async function ProjectLedgerPage(props: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ actor?: string }>;
 }) {
-  const { slug } = await params;
-  const sp = await searchParams;
+  const { slug } = await props.params;
+  const { actor: actorParam } = await props.searchParams;
+
+  const [lang, actor] = await Promise.all([
+    getServerLang(),
+    getActorFromServerCookies(actorParam),
+  ]);
+
   const store = getZenoStore();
   const bundle = await store.getProjectBundleBySlug(slug);
   if (!bundle) {
     notFound();
   }
 
-  const demoActor =
-    sp.actor?.toLowerCase() === "lin" ? DEMO_USERS.lin : DEMO_USERS.chen;
-  const member =
-    bundle.members.find((m) => m.user_id === demoActor.id) ?? bundle.members[0];
+  const member = bundle.members.find((m) => m.user_id === actor.userId) ?? null;
+  const isMember = Boolean(member);
   const membersById = new Map(bundle.members.map((m) => [m.user_id, m]));
 
   const reEntry = member
@@ -43,17 +45,23 @@ export default async function ProjectPage({
       })
     : null;
 
+  const allProjects = await store.listAllProjects(actor.userId);
+
   const initialData: ClientProjectPayload = {
     ...bundle,
-    activeActor: {
-      userId: demoActor.id,
-      displayName: demoActor.display_name,
-      authMode: isSupabaseConfigured() ? "oauth_bearer" : "demo",
-    },
+    activeActor: actor,
+    isMember,
+    projects: allProjects.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      trunk_version: p.trunk_version,
+      invite_code: p.invite_code ?? null,
+    })),
     reEntry,
     decisionsMarkdown: compileDecisionsMarkdown(bundle.project, bundle.nodes),
     entitlements: resolveEntitlements(bundle.subscription),
   };
 
-  return <SuperMapWorkspace initialData={initialData} />;
+  return <LedgerWorkspace initialData={initialData} initialLang={lang} />;
 }

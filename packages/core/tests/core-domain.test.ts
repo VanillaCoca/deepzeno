@@ -401,4 +401,87 @@ describe("re-entry 2-part watermark & MemoryStore atomic invariants", () => {
       "Use Creem MoR + Vercel Pro once commercial billing starts"
     );
   });
+
+  it("supports real multiplayer workspace creation, invite joining, inline edit/archive, approvals, and discussion comments", async () => {
+    const store = new MemoryStore(true);
+
+    // 1. Create a brand new workspace
+    const proj = await store.createProject({
+      name: "Acme AI Copilot",
+      corePremise: "Build fast AI workflows for design studios.",
+      creatorUserId: DEMO_USERS.lin.id,
+      creatorName: "Lin",
+    });
+    assert.equal(proj.slug, "acme-ai-copilot");
+    assert.ok(proj.invite_code && proj.invite_code.length >= 8);
+
+    // 2. Look up by invite code and join as a new teammate
+    const lookedUp = await store.getProjectByInviteCode(proj.invite_code!);
+    assert.equal(lookedUp?.id, proj.id);
+
+    const joined = await store.joinProject({
+      projectId: proj.id,
+      userId: "44444444-4444-4444-8444-444444444444",
+      displayName: "Alex (PM)",
+    });
+    assert.equal(joined.display_name, "Alex (PM)");
+
+    // 3. 1-line quick entry with empty rationale works with zero friction
+    const created = await store.commitDirectNode({
+      projectId: proj.id,
+      expectedTrunkVersion: 1,
+      actorUserId: joined.user_id,
+      payload: {
+        status: "confirmed",
+        domain: "product",
+        title: "Keep onboarding under 60 seconds",
+        rationale: "",
+      },
+    });
+    assert.equal(created.node.short_id, "D-1");
+
+    // 4. Inline edit title + status move + consensus vote + comment
+    const updated = await store.updateNodeDirect({
+      projectId: proj.id,
+      nodeId: created.node.id,
+      expectedTrunkVersion: created.trunkVersion,
+      actorUserId: DEMO_USERS.lin.id,
+      patch: {
+        title: "Keep onboarding under 30 seconds",
+        rationale: "Drop-off doubles past 45s.",
+        status: "validating",
+      },
+    });
+    assert.equal(updated.node.title, "Keep onboarding under 30 seconds");
+    assert.equal(updated.node.status, "validating");
+
+    const approvals = await store.toggleNodeApproval({
+      projectId: proj.id,
+      nodeId: created.node.id,
+      userId: joined.user_id,
+      displayName: "Alex (PM)",
+      stance: "agree",
+    });
+    assert.equal(approvals.length, 1);
+    assert.equal(approvals[0]!.stance, "agree");
+
+    const comments = await store.addNodeComment({
+      projectId: proj.id,
+      nodeId: created.node.id,
+      userId: DEMO_USERS.lin.id,
+      displayName: "Lin",
+      text: "Let's time this on 5 fresh users Friday.",
+    });
+    assert.equal(comments.length, 1);
+
+    // 5. Archive/delete mistake cleanly
+    const archived = await store.updateNodeDirect({
+      projectId: proj.id,
+      nodeId: created.node.id,
+      expectedTrunkVersion: updated.trunkVersion,
+      actorUserId: DEMO_USERS.lin.id,
+      patch: { status: "archived" },
+    });
+    assert.equal(archived.node.status, "archived");
+  });
 });

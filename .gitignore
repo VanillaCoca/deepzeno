@@ -31,6 +31,7 @@ tsconfig.tsbuildinfo
 !.env.example
 dist/
 .zeno/
+.zeno-data/
 
 # Scratch trash folder. The remote agent sandbox cannot delete files on this
 # machine, so anything it wants gone gets moved here for you to delete by hand.

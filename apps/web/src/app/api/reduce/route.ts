@@ -4,7 +4,7 @@ import {
 } from "@zeno/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveActorFromRequest } from "@/lib/auth";
+import { ensureDemoSandboxMembership, resolveActorFromRequest } from "@/lib/auth";
 import { getZenoStore } from "@/lib/runtime";
 
 const reduceBodySchema = z.object({
@@ -12,6 +12,7 @@ const reduceBodySchema = z.object({
   transcript: z.string().min(1).max(40_000),
   sourceSurface: z.enum(["paste", "mcp", "manual"]).default("paste"),
   sourceLabel: z.string().max(60).optional(),
+  previewOnly: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -33,6 +34,14 @@ export async function POST(request: Request) {
   if (!bundle) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
+
+  await ensureDemoSandboxMembership({
+    store,
+    projectId: bundle.project.id,
+    projectSlug: bundle.project.slug,
+    members: bundle.members,
+    actor,
+  });
 
   const funding = decideAccountFunding({
     subscription: bundle.subscription,
@@ -71,6 +80,21 @@ export async function POST(request: Request) {
       cacheWrite5mTokens: reduced.usage.cacheWrite5mTokens,
       cacheWrite1hTokens: reduced.usage.cacheWrite1hTokens,
       meteredUsd: reduced.costUsd,
+    });
+  }
+
+  // Preview mode lets users inspect, edit, or fall back to their raw note before saving — never losing text
+  if (parsed.data.previewOnly) {
+    return NextResponse.json({
+      previewOnly: true,
+      candidates: reduced.output.proposals,
+      stagedCount: 0,
+      proposals: [],
+      modelUsed: reduced.modelUsed,
+      mode: reduced.mode,
+      escalated: reduced.escalated,
+      costUsd: reduced.costUsd,
+      latencyMs: reduced.latencyMs,
     });
   }
 

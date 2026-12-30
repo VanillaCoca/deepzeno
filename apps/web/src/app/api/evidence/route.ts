@@ -1,4 +1,4 @@
-import { matchDeferredTriggers, ZenoDomainError } from "@zeno/core";
+import { matchDeferredTriggers, isZenoDomainError } from "@zeno/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveActorFromRequest } from "@/lib/auth";
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       awakenedTriggers: awakened.matches,
     });
   } catch (err) {
-    if (err instanceof ZenoDomainError) {
+    if (isZenoDomainError(err)) {
       return NextResponse.json(
         { error: err.code, message: err.message, detail: err.detail ?? null },
         { status: err.code === "TRUNK_CONFLICT" ? 409 : 400 }

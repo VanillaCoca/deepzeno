@@ -85,6 +85,7 @@ export interface Project {
   next_node_seq: number;
   billing_owner_id: string;
   webhook_url: string | null;
+  invite_code?: string;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -105,6 +106,21 @@ export interface SourceRef {
   session_id?: string;
   file?: string;
   commit_sha?: string;
+}
+
+export interface NodeApproval {
+  user_id: string;
+  name: string;
+  stance: "agree" | "concern";
+  at: string;
+}
+
+export interface NodeComment {
+  id: string;
+  user_id: string;
+  name: string;
+  text: string;
+  at: string;
 }
 
 export interface DecisionNode {
@@ -128,6 +144,8 @@ export interface DecisionNode {
   needs_review_flag: boolean;
   committed_by: string;
   committed_at_version: number;
+  approvals?: NodeApproval[];
+  comments?: NodeComment[];
   created_at: string;
   updated_at: string;
 }
@@ -232,16 +250,29 @@ export interface ConflictCheckResult {
 export const directNodeInputSchema = z.object({
   status: z.enum(ACTIVE_TRUNK_STATUSES),
   domain: z.enum(NODE_DOMAINS).default("product"),
-  title: z.string().trim().min(1).max(160),
-  rationale: z.string().trim().min(1).max(1200),
-  scope: z.string().trim().max(280).optional(),
-  revisit_trigger: z.string().trim().max(400).optional(),
-  validation_action: z.string().trim().max(400).optional(),
-  source_quote: z.string().trim().max(800).optional(),
-  parent_bet_id: z.string().uuid().optional(),
+  title: z.string().trim().min(1).max(200),
+  rationale: z.string().trim().max(1200).default(""),
+  scope: z.string().trim().max(280).nullable().optional(),
+  revisit_trigger: z.string().trim().max(400).nullable().optional(),
+  validation_action: z.string().trim().max(400).nullable().optional(),
+  source_quote: z.string().trim().max(800).nullable().optional(),
+  parent_bet_id: z.string().uuid().nullable().optional(),
 });
 
 export type DirectNodeInput = z.infer<typeof directNodeInputSchema>;
+
+export const updateNodeDirectSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  rationale: z.string().trim().max(1200).optional(),
+  status: z.enum(NODE_STATUSES).optional(),
+  domain: z.enum(NODE_DOMAINS).optional(),
+  scope: z.string().trim().max(280).nullable().optional(),
+  revisit_trigger: z.string().trim().max(400).nullable().optional(),
+  validation_action: z.string().trim().max(400).nullable().optional(),
+  source_quote: z.string().trim().max(800).nullable().optional(),
+});
+
+export type UpdateNodeDirectInput = z.infer<typeof updateNodeDirectSchema>;
 
 export const stageProposalInputSchema = z.object({
   operation: z.enum(PROPOSAL_OPERATIONS),

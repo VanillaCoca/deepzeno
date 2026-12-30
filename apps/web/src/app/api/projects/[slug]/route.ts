@@ -25,8 +25,8 @@ export async function GET(
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
-  const member =
-    bundle.members.find((m) => m.user_id === actor.userId) ?? bundle.members[0];
+  const member = bundle.members.find((m) => m.user_id === actor.userId) ?? null;
+  const isMember = Boolean(member);
   const membersById = new Map(bundle.members.map((m) => [m.user_id, m]));
 
   const reEntry = member
@@ -45,10 +45,19 @@ export async function GET(
     bundle.nodes
   );
   const entitlements = resolveEntitlements(bundle.subscription);
+  const allProjects = await store.listAllProjects(actor.userId);
 
   return NextResponse.json({
     ...bundle,
     activeActor: actor,
+    isMember,
+    projects: allProjects.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      trunk_version: p.trunk_version,
+      invite_code: p.invite_code ?? null,
+    })),
     reEntry,
     decisionsMarkdown,
     entitlements,

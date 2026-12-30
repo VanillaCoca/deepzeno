@@ -2,31 +2,44 @@
 
 import { computeRedline } from "@zeno/core/browser";
 
-export function RedlineDiff({
-  oldText,
-  newText,
-  label,
-}: {
-  oldText: string;
-  newText: string;
+interface RedlineDiffProps {
+  original: string;
+  proposed: string;
   label?: string;
-}) {
-  const segments = computeRedline(oldText, newText);
+}
+
+export function RedlineDiff({ original, proposed, label }: RedlineDiffProps) {
+  const segments = computeRedline(original, proposed);
+  const hasChanges = segments.some((s) => s.type !== "unchanged");
+
+  if (!hasChanges) {
+    return (
+      <div className="border border-[#EAEAE5] bg-[#FAFAF8] px-3 py-2 text-[13px] leading-relaxed text-[#5C5B57]">
+        {label ? (
+          <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A7872]">
+            {label}
+          </div>
+        ) : null}
+        {proposed || original}
+      </div>
+    );
+  }
+
   return (
-    <div className="redline-box">
+    <div className="border border-[#EAEAE5] bg-[#FAFAF8] px-3.5 py-2.5 text-[13px] leading-relaxed">
       {label ? (
-        <div
-          className="section-eyebrow"
-          style={{ marginBottom: 4, fontSize: 10 }}
-        >
+        <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A7872]">
           {label}
         </div>
       ) : null}
-      <div>
-        {segments.map((seg, idx) => {
+      <p className="whitespace-pre-wrap break-words text-[#121210]">
+        {segments.map((seg, i) => {
           if (seg.type === "deleted") {
             return (
-              <del key={idx} className="redline-del">
+              <del
+                key={i}
+                className="mx-0.5 bg-[#FEF3F2] px-1 text-[#B42318] line-through decoration-[#B42318]/60"
+              >
                 {seg.text}
               </del>
             );
@@ -34,17 +47,16 @@ export function RedlineDiff({
           if (seg.type === "inserted") {
             return (
               <ins
-                key={idx}
-                className="redline-ins"
-                style={{ textDecoration: "none" }}
+                key={i}
+                className="mx-0.5 bg-[#121210] px-1 text-[#FFFFFF] no-underline"
               >
                 {seg.text}
               </ins>
             );
           }
-          return <span key={idx}>{seg.text}</span>;
+          return <span key={i}>{seg.text}</span>;
         })}
-      </div>
+      </p>
     </div>
   );
 }

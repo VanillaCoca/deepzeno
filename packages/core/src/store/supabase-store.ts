@@ -480,6 +480,235 @@ export class SupabaseStore implements ZenoStore {
     if (error) throw mapPgError(error);
     return data as Subscription;
   }
+
+  async createProject(params: {
+    name: string;
+    corePremise?: string;
+    slug?: string;
+    creatorUserId: string;
+    creatorName: string;
+  }): Promise<Project> {
+    const cleanSlug = (params.slug ?? params.name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36);
+    const slug = cleanSlug || `team-${Date.now().toString(36)}`;
+    const inviteCode = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+    const { data: project, error } = await this.client
+      .from("projects")
+      .insert({
+        slug,
+        name: params.name.trim().slice(0, 100),
+        core_premise: (params.corePremise ?? "").trim().slice(0, 600),
+        billing_owner_id: params.creatorUserId,
+        created_by: params.creatorUserId,
+        invite_code: inviteCode,
+      })
+      .select("*")
+      .single();
+    if (error) throw mapPgError(error);
+
+    await this.client.from("project_members").insert({
+      project_id: (project as Project).id,
+      user_id: params.creatorUserId,
+      role: "owner",
+      display_name: params.creatorName.trim().slice(0, 60) || "Founder",
+      last_seen_trunk_version: 1,
+    });
+
+    return project as Project;
+  }
+
+  async getProjectByInviteCode(inviteCode: string): Promise<Project | null> {
+    const { data, error } = await this.client
+      .from("projects")
+      .select("*")
+      .eq("invite_code", inviteCode.trim())
+      .maybeSingle();
+    if (error) throw mapPgError(error);
+    return (data as Project | null) ?? null;
+  }
+
+  async joinProject(params: {
+    projectId: string;
+    userId: string;
+    displayName: string;
+  }): Promise<ProjectMember> {
+    const { data: proj } = await this.client
+      .from("projects")
+      .select("trunk_version")
+      .eq("id", params.projectId)
+      .single();
+    const { data, error } = await this.client
+      .from("project_members")
+      .upsert(
+        {
+          project_id: params.projectId,
+          user_id: params.userId,
+          role: "member",
+          display_name: params.displayName.trim().slice(0, 60) || "Teammate",
+          last_seen_trunk_version: (proj as { trunk_version?: number } | null)?.trunk_version ?? 1,
+          last_seen_at: new Date().toISOString(),
+        },
+        { onConflict: "project_id,user_id" }
+      )
+      .select("*")
+      .single();
+    if (error) throw mapPgError(error);
+    return data as ProjectMember;
+  }
+
+  async listAllProjects(userId?: string): Promise<Project[]> {
+    if (userId) {
+      return this.listProjectsForUser(userId);
+    }
+    const { data, error } = await this.client
+      .from("projects")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(30);
+    if (error) throw mapPgError(error);
+    return (data ?? []) as Project[];
+  }
+
+  async updateNodeDirect(params: {
+    projectId: string;
+    nodeId: string;
+    expectedTrunkVersion: number;
+    actorUserId: string;
+    patch: import("../types").UpdateNodeDirectInput;
+  }): Promise<{ trunkVersion: number; node: DecisionNode; eventId: number }> {
+    const { data: existing, error: fetchErr } = await this.client
+      .from("decision_nodes")
+      .select("*")
+      .eq("id", params.nodeId)
+      .eq("project_id", params.projectId)
+      .single();
+    if (fetchErr || !existing) {
+      throw new ZenoDomainError("NODE_NOT_FOUND", "Decision not found.");
+    }
+    const current = existing as DecisionNode;
+    const newVer = params.expectedTrunkVersion + 1;
+    const nowIso = new Date().toISOString();
+
+    const { data: updatedProj, error: projErr } = await this.client
+      .from("projects")
+      .update({ trunk_version: newVer, updated_at: nowIso })
+      .eq("id", params.projectId)
+      .eq("trunk_version", params.expectedTrunkVersion)
+      .select("trunk_version")
+      .maybeSingle();
+    if (projErr || !updatedProj) {
+      throw new ZenoDomainError("TRUNK_CONFLICT", "Trunk version changed concurrently.");
+    }
+
+    const { data: updatedNode, error: updErr } = await this.client
+      .from("decision_nodes")
+      .update({
+        ...(params.patch.title !== undefined ? { title: params.patch.title } : {}),
+        ...(params.patch.rationale !== undefined ? { rationale: params.patch.rationale } : {}),
+        ...(params.patch.status !== undefined ? { status: params.patch.status } : {}),
+        ...(params.patch.domain !== undefined ? { domain: params.patch.domain } : {}),
+        ...(params.patch.scope !== undefined ? { scope: params.patch.scope } : {}),
+        ...(params.patch.revisit_trigger !== undefined
+          ? { revisit_trigger: params.patch.revisit_trigger }
+          : {}),
+        ...(params.patch.validation_action !== undefined
+          ? { validation_action: params.patch.validation_action }
+          : {}),
+        ...(params.patch.source_quote !== undefined
+          ? { source_quote: params.patch.source_quote }
+          : {}),
+        committed_by: params.actorUserId,
+        committed_at_version: newVer,
+        updated_at: nowIso,
+      })
+      .eq("id", params.nodeId)
+      .select("*")
+      .single();
+    if (updErr) throw mapPgError(updErr);
+
+    const { data: ev } = await this.client
+      .from("decision_events")
+      .insert({
+        project_id: params.projectId,
+        entity_type: "node",
+        node_id: params.nodeId,
+        trunk_version: newVer,
+        event_type:
+          params.patch.status && params.patch.status !== current.status
+            ? "STATUS_TRANSITIONED"
+            : "CONTENT_REFINED",
+        before_state: current,
+        after_state: updatedNode,
+        change_summary: `Updated ${current.short_id}`,
+        actor_user_id: params.actorUserId,
+      })
+      .select("id")
+      .single();
+
+    return {
+      trunkVersion: newVer,
+      node: updatedNode as DecisionNode,
+      eventId: (ev as { id?: number } | null)?.id ?? 0,
+    };
+  }
+
+  async toggleNodeApproval(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    stance: "agree" | "concern";
+  }) {
+    const { data: existing } = await this.client
+      .from("decision_nodes")
+      .select("approvals")
+      .eq("id", params.nodeId)
+      .single();
+    const list = [...(((existing as { approvals?: import("../types").NodeApproval[] } | null)?.approvals) ?? [])];
+    const idx = list.findIndex((a) => a.user_id === params.userId);
+    if (idx >= 0 && list[idx]!.stance === params.stance) list.splice(idx, 1);
+    else if (idx >= 0) list[idx] = { user_id: params.userId, name: params.displayName, stance: params.stance, at: new Date().toISOString() };
+    else list.push({ user_id: params.userId, name: params.displayName, stance: params.stance, at: new Date().toISOString() });
+
+    const { error } = await this.client
+      .from("decision_nodes")
+      .update({ approvals: list })
+      .eq("id", params.nodeId);
+    if (error) throw mapPgError(error);
+    return list;
+  }
+
+  async addNodeComment(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    text: string;
+  }) {
+    const { data: existing } = await this.client
+      .from("decision_nodes")
+      .select("comments")
+      .eq("id", params.nodeId)
+      .single();
+    const list = [...(((existing as { comments?: import("../types").NodeComment[] } | null)?.comments) ?? [])];
+    list.push({
+      id: crypto.randomUUID(),
+      user_id: params.userId,
+      name: params.displayName,
+      text: params.text.trim().slice(0, 600),
+      at: new Date().toISOString(),
+    });
+    const { error } = await this.client
+      .from("decision_nodes")
+      .update({ comments: list })
+      .eq("id", params.nodeId);
+    if (error) throw mapPgError(error);
+    return list;
+  }
 }
 
 /**

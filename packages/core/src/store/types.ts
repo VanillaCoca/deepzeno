@@ -3,6 +3,8 @@ import type {
   DecisionNode,
   DecisionProposal,
   DirectNodeInput,
+  NodeApproval,
+  NodeComment,
   NodeStatus,
   Project,
   ProjectMember,
@@ -10,6 +12,7 @@ import type {
   ProposedPatch,
   StageProposalInput,
   Subscription,
+  UpdateNodeDirectInput,
 } from "../types";
 
 export class ZenoDomainError extends Error {
@@ -30,6 +33,15 @@ export class ZenoDomainError extends Error {
     super(message);
     this.name = "ZenoDomainError";
   }
+}
+
+export function isZenoDomainError(err: unknown): err is ZenoDomainError {
+  return (
+    err instanceof ZenoDomainError ||
+    (err instanceof Error &&
+      err.name === "ZenoDomainError" &&
+      typeof (err as { code?: unknown }).code === "string")
+  );
 }
 
 export interface ProjectBundle {
@@ -139,4 +151,39 @@ export interface ZenoStore {
     creemCustomerId?: string;
     creemSubscriptionId?: string;
   }): Promise<Subscription>;
+  createProject(params: {
+    name: string;
+    corePremise?: string;
+    slug?: string;
+    creatorUserId: string;
+    creatorName: string;
+  }): Promise<Project>;
+  getProjectByInviteCode(inviteCode: string): Promise<Project | null>;
+  joinProject(params: {
+    projectId: string;
+    userId: string;
+    displayName: string;
+  }): Promise<ProjectMember>;
+  listAllProjects(userId?: string): Promise<Project[]>;
+  updateNodeDirect(params: {
+    projectId: string;
+    nodeId: string;
+    expectedTrunkVersion: number;
+    actorUserId: string;
+    patch: UpdateNodeDirectInput;
+  }): Promise<{ trunkVersion: number; node: DecisionNode; eventId: number }>;
+  toggleNodeApproval(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    stance: "agree" | "concern";
+  }): Promise<NodeApproval[]>;
+  addNodeComment(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    text: string;
+  }): Promise<NodeComment[]>;
 }

@@ -1,4 +1,6 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { billingPeriodKey } from "../billing/cost-core";
 import {
   computeProposalContentHash,
@@ -11,11 +13,14 @@ import {
   type DecisionProposal,
   DEFAULT_PAUSE_TRIGGER,
   MAX_ACTIVE_BETS,
+  type NodeApproval,
+  type NodeComment,
   type Project,
   type ProjectMember,
   type ProposalComment,
   type StageProposalInput,
   type Subscription,
+  type UpdateNodeDirectInput,
 } from "../types";
 import {
   type CommitDirectParams,
@@ -37,14 +42,39 @@ export const DEMO_USERS = {
     display_name: "Chen (Eng)",
     role: "member" as const,
   },
+  maya: {
+    id: "33333333-3333-4333-8333-333333333333",
+    display_name: "Maya (Design)",
+    role: "member" as const,
+  },
 };
 
 export const DEMO_PROJECT_SLUG = "zeno-demo";
 
+function slugifyProjectName(name: string): string {
+  const ascii = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 36);
+  return ascii || `team-${randomBytes(3).toString("hex")}`;
+}
+
+interface PersistedSnapshot {
+  subscriptions: Array<[string, Subscription]>;
+  projects: Array<[string, Project]>;
+  members: Array<[string, ProjectMember[]]>;
+  nodes: Array<[string, DecisionNode[]]>;
+  proposals: Array<[string, DecisionProposal[]]>;
+  events: Array<[string, DecisionEvent[]]>;
+  usageByOwnerPeriod: Array<[string, number]>;
+  eventSeq: number;
+}
+
 /**
- * Full-fidelity in-memory ZenoStore enforcing EVERY invariant of the Postgres 16
- * 8-table schema & 4 atomic PL/pgSQL RPCs. Powers instant zero-config local dev,
- * live UI verification, and deterministic unit/integration tests.
+ * Full-fidelity in-memory (+ optional disk-persisted) ZenoStore enforcing EVERY
+ * invariant of the Postgres 16 8-table schema & atomic RPCs. Powers instant
+ * zero-config multiplayer local dev, live UI verification, and unit tests.
  */
 export class MemoryStore implements ZenoStore {
   private subscriptions = new Map<string, Subscription>();
@@ -55,10 +85,54 @@ export class MemoryStore implements ZenoStore {
   private events = new Map<string, DecisionEvent[]>();
   private usageByOwnerPeriod = new Map<string, number>();
   private eventSeq = 100;
+  private persistFilePath?: string;
 
-  constructor(seedDemo = true) {
+  constructor(seedDemo = true, persistFilePath?: string) {
+    this.persistFilePath = persistFilePath;
+    if (persistFilePath && this.tryLoadFromDisk(persistFilePath)) {
+      return;
+    }
     if (seedDemo) {
       this.seedDemoWorkspace();
+      this.trySaveToDisk();
+    }
+  }
+
+  private tryLoadFromDisk(filePath: string): boolean {
+    try {
+      if (!existsSync(filePath)) return false;
+      const parsed = JSON.parse(readFileSync(filePath, "utf8")) as PersistedSnapshot;
+      this.subscriptions = new Map(parsed.subscriptions ?? []);
+      this.projects = new Map(parsed.projects ?? []);
+      this.members = new Map(parsed.members ?? []);
+      this.nodes = new Map(parsed.nodes ?? []);
+      this.proposals = new Map(parsed.proposals ?? []);
+      this.events = new Map(parsed.events ?? []);
+      this.usageByOwnerPeriod = new Map(parsed.usageByOwnerPeriod ?? []);
+      this.eventSeq = parsed.eventSeq ?? 100;
+      return this.projects.size > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  private trySaveToDisk(): void {
+    if (!this.persistFilePath) return;
+    try {
+      mkdirSync(dirname(this.persistFilePath), { recursive: true });
+      const snap: PersistedSnapshot = {
+        subscriptions: [...this.subscriptions.entries()],
+        projects: [...this.projects.entries()],
+        members: [...this.members.entries()],
+        nodes: [...this.nodes.entries()],
+        proposals: [...this.proposals.entries()],
+        events: [...this.events.entries()],
+        usageByOwnerPeriod: [...this.usageByOwnerPeriod.entries()],
+        eventSeq: this.eventSeq,
+      };
+      writeFileSync(this.persistFilePath, JSON.stringify(snap, null, 2), "utf8");
+    } catch {
+      // Gracefully fall back to memory on read-only serverless filesystems (e.g. Vercel)
     }
   }
 
@@ -93,6 +167,7 @@ export class MemoryStore implements ZenoStore {
       next_node_seq: 13,
       billing_owner_id: DEMO_USERS.lin.id,
       webhook_url: null,
+      invite_code: "demo-team",
       created_by: DEMO_USERS.lin.id,
       created_at: daysAgo(21),
       updated_at: hoursAgo(9),
@@ -114,9 +189,18 @@ export class MemoryStore implements ZenoStore {
         user_id: DEMO_USERS.chen.id,
         role: "member",
         display_name: DEMO_USERS.chen.display_name,
-        last_seen_trunk_version: 13, // 2 versions behind so Re-entry Overlay shines!
+        last_seen_trunk_version: 13,
         last_seen_at: hoursAgo(14),
         joined_at: daysAgo(21),
+      },
+      {
+        project_id: projectId,
+        user_id: DEMO_USERS.maya.id,
+        role: "member",
+        display_name: DEMO_USERS.maya.display_name,
+        last_seen_trunk_version: 14,
+        last_seen_at: hoursAgo(6),
+        joined_at: daysAgo(18),
       },
     ]);
 
@@ -148,6 +232,20 @@ export class MemoryStore implements ZenoStore {
         needs_review_flag: false,
         committed_by: DEMO_USERS.chen.id,
         committed_at_version: 3,
+        approvals: [
+          { user_id: DEMO_USERS.chen.id, name: DEMO_USERS.chen.display_name, stance: "agree", at: daysAgo(18) },
+          { user_id: DEMO_USERS.lin.id, name: DEMO_USERS.lin.display_name, stance: "agree", at: daysAgo(17) },
+          { user_id: DEMO_USERS.maya.id, name: DEMO_USERS.maya.display_name, stance: "agree", at: daysAgo(17) },
+        ],
+        comments: [
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+            user_id: DEMO_USERS.chen.id,
+            name: DEMO_USERS.chen.display_name,
+            text: "Keeps deploys dead simple and prevents coding agents from adding graph DB packages.",
+            at: daysAgo(18),
+          },
+        ],
         created_at: daysAgo(18),
         updated_at: daysAgo(18),
       },
@@ -174,6 +272,19 @@ export class MemoryStore implements ZenoStore {
         needs_review_flag: false,
         committed_by: DEMO_USERS.lin.id,
         committed_at_version: 15,
+        approvals: [
+          { user_id: DEMO_USERS.lin.id, name: DEMO_USERS.lin.display_name, stance: "agree", at: hoursAgo(9) },
+          { user_id: DEMO_USERS.maya.id, name: DEMO_USERS.maya.display_name, stance: "agree", at: hoursAgo(5) },
+        ],
+        comments: [
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+            user_id: DEMO_USERS.maya.id,
+            name: DEMO_USERS.maya.display_name,
+            text: "Agreed — flat pricing makes inviting designers & PMs frictionless.",
+            at: hoursAgo(5),
+          },
+        ],
         created_at: daysAgo(12),
         updated_at: hoursAgo(9),
       },
@@ -779,12 +890,14 @@ export class MemoryStore implements ZenoStore {
 
     openProps.unshift(proposal);
     this.proposals.set(project.id, openProps);
+    this.trySaveToDisk();
     return { proposal: { ...proposal }, deduplicated: false };
   }
 
   private validateNodeConstraints(node: DecisionNode) {
     if (
       node.status === "deferred" &&
+      node.source_surface !== "manual" &&
       (!node.revisit_trigger || !node.revisit_trigger.trim())
     ) {
       throw new ZenoDomainError(
@@ -804,6 +917,7 @@ export class MemoryStore implements ZenoStore {
     }
     if (
       node.status === "validating" &&
+      node.source_surface !== "manual" &&
       (!node.validation_action || !node.validation_action.trim())
     ) {
       throw new ZenoDomainError(
@@ -911,6 +1025,7 @@ export class MemoryStore implements ZenoStore {
           ...params.overridePatch,
         };
       }
+      this.trySaveToDisk();
       return { status: "awaiting_cosign" as const };
     }
 
@@ -1114,6 +1229,7 @@ export class MemoryStore implements ZenoStore {
 
     this.nodes.set(project.id, projectNodes);
     this.events.set(project.id, projectEvents);
+    this.trySaveToDisk();
 
     return {
       status: "committed" as const,
@@ -1210,6 +1326,7 @@ export class MemoryStore implements ZenoStore {
 
     this.nodes.set(project.id, projectNodes);
     this.events.set(project.id, projectEvents);
+    this.trySaveToDisk();
 
     return { trunkVersion: newVer, node: { ...created }, eventId };
   }
@@ -1262,6 +1379,7 @@ export class MemoryStore implements ZenoStore {
         actor_user_id: params.actorUserId,
         created_at: nowIso,
       });
+      this.trySaveToDisk();
       return { trunkVersion: newVer, eventId };
     }
 
@@ -1334,6 +1452,7 @@ export class MemoryStore implements ZenoStore {
       created_at: nowIso,
     });
 
+    this.trySaveToDisk();
     return { trunkVersion: newVer, eventId };
   }
 
@@ -1345,6 +1464,7 @@ export class MemoryStore implements ZenoStore {
         p.review_status = "dismissed";
         p.reviewed_by_user_id = params.actorUserId;
         p.resolved_at = new Date().toISOString();
+        this.trySaveToDisk();
         return;
       }
     }
@@ -1371,6 +1491,7 @@ export class MemoryStore implements ZenoStore {
             at: new Date().toISOString(),
           },
         ];
+        this.trySaveToDisk();
         return [...p.comments];
       }
     }
@@ -1388,6 +1509,7 @@ export class MemoryStore implements ZenoStore {
       params.trunkVersion
     );
     member.last_seen_at = new Date().toISOString();
+    this.trySaveToDisk();
     return { ...member };
   }
 
@@ -1407,6 +1529,7 @@ export class MemoryStore implements ZenoStore {
     const key = `${params.billingOwnerId}:${billingPeriodKey()}`;
     const prev = this.usageByOwnerPeriod.get(key) ?? 0;
     this.usageByOwnerPeriod.set(key, prev + params.meteredUsd);
+    this.trySaveToDisk();
   }
 
   async updateCorePremiseDirect(params: {
@@ -1453,6 +1576,7 @@ export class MemoryStore implements ZenoStore {
       member.last_seen_trunk_version = newVer;
       member.last_seen_at = nowIso;
     }
+    this.trySaveToDisk();
     return { trunkVersion: newVer, eventId };
   }
 
@@ -1487,6 +1611,281 @@ export class MemoryStore implements ZenoStore {
       updated_at: new Date().toISOString(),
     };
     this.subscriptions.set(params.ownerUserId, updated);
+    this.trySaveToDisk();
     return updated;
+  }
+
+  async createProject(params: {
+    name: string;
+    corePremise?: string;
+    slug?: string;
+    creatorUserId: string;
+    creatorName: string;
+  }): Promise<Project> {
+    const nowIso = new Date().toISOString();
+    const baseSlug = params.slug
+      ? slugifyProjectName(params.slug)
+      : slugifyProjectName(params.name);
+
+    let finalSlug = baseSlug;
+    let suffix = 2;
+    while ([...this.projects.values()].some((p) => p.slug === finalSlug)) {
+      finalSlug = `${baseSlug}-${suffix++}`;
+    }
+
+    const projectId = randomUUID();
+    const inviteCode = randomBytes(5).toString("hex");
+    const project: Project = {
+      id: projectId,
+      slug: finalSlug,
+      name: params.name.trim().slice(0, 100),
+      core_premise: (params.corePremise ?? "").trim().slice(0, 600),
+      trunk_version: 1,
+      next_node_seq: 1,
+      billing_owner_id: params.creatorUserId,
+      webhook_url: null,
+      invite_code: inviteCode,
+      created_by: params.creatorUserId,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    if (!this.subscriptions.has(params.creatorUserId)) {
+      this.subscriptions.set(params.creatorUserId, {
+        owner_user_id: params.creatorUserId,
+        plan_tier: "trial",
+        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        creem_customer_id: null,
+        creem_subscription_id: null,
+        status: "active",
+        monthly_ai_cap_usd: 4.0,
+        max_members_per_proj: 5,
+        updated_at: nowIso,
+      });
+    }
+
+    this.projects.set(projectId, project);
+    this.members.set(projectId, [
+      {
+        project_id: projectId,
+        user_id: params.creatorUserId,
+        role: "owner",
+        display_name: params.creatorName.trim().slice(0, 60) || "Founder",
+        last_seen_trunk_version: 1,
+        last_seen_at: nowIso,
+        joined_at: nowIso,
+      },
+    ]);
+    this.nodes.set(projectId, []);
+    this.proposals.set(projectId, []);
+    this.events.set(projectId, []);
+    this.trySaveToDisk();
+    return { ...project };
+  }
+
+  async getProjectByInviteCode(inviteCode: string): Promise<Project | null> {
+    const clean = inviteCode.trim().toLowerCase();
+    for (const p of this.projects.values()) {
+      if ((p.invite_code ?? "").toLowerCase() === clean) {
+        return { ...p };
+      }
+    }
+    return null;
+  }
+
+  async joinProject(params: {
+    projectId: string;
+    userId: string;
+    displayName: string;
+  }): Promise<ProjectMember> {
+    const project = this.getProjectOrThrow(params.projectId);
+    const list = this.members.get(project.id) ?? [];
+    const existing = list.find((m) => m.user_id === params.userId);
+    if (existing) {
+      if (params.displayName.trim()) {
+        existing.display_name = params.displayName.trim().slice(0, 60);
+      }
+      this.trySaveToDisk();
+      return { ...existing };
+    }
+    const nowIso = new Date().toISOString();
+    const member: ProjectMember = {
+      project_id: project.id,
+      user_id: params.userId,
+      role: "member",
+      display_name: params.displayName.trim().slice(0, 60) || "Teammate",
+      last_seen_trunk_version: project.trunk_version,
+      last_seen_at: nowIso,
+      joined_at: nowIso,
+    };
+    list.push(member);
+    this.members.set(project.id, list);
+    this.trySaveToDisk();
+    return { ...member };
+  }
+
+  async listAllProjects(userId?: string): Promise<Project[]> {
+    const all = [...this.projects.values()].sort(
+      (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)
+    );
+    if (!userId) return all.map((p) => ({ ...p }));
+    const mine = all.filter((p) => {
+      const m = this.members.get(p.id) ?? [];
+      return m.some((x) => x.user_id === userId) || p.slug === DEMO_PROJECT_SLUG;
+    });
+    return (mine.length > 0 ? mine : all).map((p) => ({ ...p }));
+  }
+
+  async updateNodeDirect(params: {
+    projectId: string;
+    nodeId: string;
+    expectedTrunkVersion: number;
+    actorUserId: string;
+    patch: UpdateNodeDirectInput;
+  }): Promise<{ trunkVersion: number; node: DecisionNode; eventId: number }> {
+    const member = this.assertMember(params.projectId, params.actorUserId);
+    const project = this.getProjectOrThrow(params.projectId);
+    if (project.trunk_version !== params.expectedTrunkVersion) {
+      throw new ZenoDomainError(
+        "TRUNK_CONFLICT",
+        "Another teammate updated the ledger. Reloading latest version.",
+        { current_trunk_version: project.trunk_version }
+      );
+    }
+
+    const list = this.nodes.get(project.id) ?? [];
+    const node = list.find((n) => n.id === params.nodeId);
+    if (!node) {
+      throw new ZenoDomainError("NODE_NOT_FOUND", "Decision not found.");
+    }
+
+    const before = { ...node };
+    const newVer = project.trunk_version + 1;
+    const nowIso = new Date().toISOString();
+
+    if (params.patch.title !== undefined) node.title = params.patch.title;
+    if (params.patch.rationale !== undefined) node.rationale = params.patch.rationale;
+    if (params.patch.status !== undefined) node.status = params.patch.status;
+    if (params.patch.domain !== undefined) node.domain = params.patch.domain;
+    if (params.patch.scope !== undefined) node.scope = params.patch.scope;
+    if (params.patch.revisit_trigger !== undefined) {
+      node.revisit_trigger = params.patch.revisit_trigger;
+    }
+    if (params.patch.validation_action !== undefined) {
+      node.validation_action = params.patch.validation_action;
+    }
+    if (params.patch.source_quote !== undefined) {
+      node.source_quote = params.patch.source_quote;
+    }
+
+    node.needs_review_flag = false;
+    node.committed_by = params.actorUserId;
+    node.committed_at_version = newVer;
+    node.updated_at = nowIso;
+
+    project.trunk_version = newVer;
+    project.updated_at = nowIso;
+
+    const statusChanged = before.status !== node.status;
+    const isOverturn =
+      statusChanged &&
+      (before.status === "confirmed" || before.status === "rejected");
+
+    const eventsList = this.events.get(project.id) ?? [];
+    const eventId = ++this.eventSeq;
+    eventsList.push({
+      id: eventId,
+      project_id: project.id,
+      entity_type: "node",
+      node_id: node.id,
+      proposal_id: null,
+      trunk_version: newVer,
+      event_type: isOverturn
+        ? "OVERTURNED"
+        : statusChanged
+          ? "STATUS_TRANSITIONED"
+          : "CONTENT_REFINED",
+      before_state: before as unknown as Record<string, unknown>,
+      after_state: { ...node } as unknown as Record<string, unknown>,
+      change_summary: statusChanged
+        ? `Moved ${node.short_id} (${before.status} → ${node.status}): ${node.title.slice(0, 100)}`
+        : `Updated ${node.short_id}: ${node.title.slice(0, 110)}`,
+      is_overturn: isOverturn,
+      overturned_user_id:
+        isOverturn && before.committed_by !== params.actorUserId
+          ? before.committed_by
+          : null,
+      actor_user_id: params.actorUserId,
+      created_at: nowIso,
+    });
+    this.events.set(project.id, eventsList);
+
+    if (member.last_seen_trunk_version >= params.expectedTrunkVersion) {
+      member.last_seen_trunk_version = newVer;
+      member.last_seen_at = nowIso;
+    }
+
+    this.trySaveToDisk();
+    return { trunkVersion: newVer, node: { ...node }, eventId };
+  }
+
+  async toggleNodeApproval(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    stance: "agree" | "concern";
+  }): Promise<NodeApproval[]> {
+    this.assertMember(params.projectId, params.userId);
+    const list = this.nodes.get(params.projectId) ?? [];
+    const node = list.find((n) => n.id === params.nodeId);
+    if (!node) throw new ZenoDomainError("NODE_NOT_FOUND", "Decision not found.");
+
+    const current = [...(node.approvals ?? [])];
+    const idx = current.findIndex((a) => a.user_id === params.userId);
+    if (idx >= 0 && current[idx]!.stance === params.stance) {
+      current.splice(idx, 1);
+    } else if (idx >= 0) {
+      current[idx] = {
+        user_id: params.userId,
+        name: params.displayName,
+        stance: params.stance,
+        at: new Date().toISOString(),
+      };
+    } else {
+      current.push({
+        user_id: params.userId,
+        name: params.displayName,
+        stance: params.stance,
+        at: new Date().toISOString(),
+      });
+    }
+    node.approvals = current;
+    this.trySaveToDisk();
+    return [...current];
+  }
+
+  async addNodeComment(params: {
+    projectId: string;
+    nodeId: string;
+    userId: string;
+    displayName: string;
+    text: string;
+  }): Promise<NodeComment[]> {
+    this.assertMember(params.projectId, params.userId);
+    const list = this.nodes.get(params.projectId) ?? [];
+    const node = list.find((n) => n.id === params.nodeId);
+    if (!node) throw new ZenoDomainError("NODE_NOT_FOUND", "Decision not found.");
+
+    const next: NodeComment = {
+      id: randomUUID(),
+      user_id: params.userId,
+      name: params.displayName,
+      text: params.text.trim().slice(0, 600),
+      at: new Date().toISOString(),
+    };
+    node.comments = [...(node.comments ?? []), next];
+    this.trySaveToDisk();
+    return [...node.comments];
   }
 }

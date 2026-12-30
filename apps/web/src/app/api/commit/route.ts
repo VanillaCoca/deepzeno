@@ -1,11 +1,11 @@
 import {
   directNodeInputSchema,
   NODE_STATUSES,
-  ZenoDomainError,
+  isZenoDomainError,
 } from "@zeno/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveActorFromRequest } from "@/lib/auth";
+import { ensureDemoSandboxMembership, resolveActorFromRequest } from "@/lib/auth";
 import { getZenoStore } from "@/lib/runtime";
 
 const commitBodySchema = z.discriminatedUnion("mode", [
@@ -42,7 +42,7 @@ const commitBodySchema = z.discriminatedUnion("mode", [
     mode: z.literal("premise"),
     slug: z.string().min(1),
     expectedTrunkVersion: z.number().int().min(1),
-    corePremise: z.string().min(5).max(600),
+    corePremise: z.string().max(600),
   }),
 ]);
 
@@ -65,6 +65,14 @@ export async function POST(request: Request) {
   if (!bundle) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
+
+  await ensureDemoSandboxMembership({
+    store,
+    projectId: bundle.project.id,
+    projectSlug: bundle.project.slug,
+    members: bundle.members,
+    actor,
+  });
 
   try {
     if (parsed.data.mode === "proposal") {
@@ -114,7 +122,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(res);
   } catch (err) {
-    if (err instanceof ZenoDomainError) {
+    if (isZenoDomainError(err)) {
       const status =
         err.code === "TRUNK_CONFLICT" || err.code === "ACTIVE_SLOTS_FULL"
           ? 409

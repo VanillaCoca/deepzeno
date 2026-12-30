@@ -1,7 +1,7 @@
 import { shouldAdvanceWatermark, type WatermarkTrigger } from "@zeno/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveActorFromRequest } from "@/lib/auth";
+import { ensureDemoSandboxMembership, resolveActorFromRequest } from "@/lib/auth";
 import { getZenoStore } from "@/lib/runtime";
 
 const ackSchema = z.object({
@@ -37,6 +37,14 @@ export async function POST(
   if (!bundle) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
+
+  await ensureDemoSandboxMembership({
+    store,
+    projectId: bundle.project.id,
+    projectSlug: bundle.project.slug,
+    members: bundle.members,
+    actor,
+  });
 
   const updated = await store.acknowledgeWatermark({
     projectId: bundle.project.id,
