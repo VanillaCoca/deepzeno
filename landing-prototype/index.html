@@ -1,1374 +1,864 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zeno v2 — Decision Ledger for Founding Teams</title>
-    <meta
-      name="description"
-      content="Headless decision truth layer for 2–5 person AI founding teams. MCP 2026-07-28 + IDE Hooks + 1-Page SuperMap Review Board."
-    />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <style>
-      :root {
-        --bg-canvas: #faf9f5;
-        --ink-primary: #181715;
-        --font-serif: "Iowan Old Style", "Palatino Linotype", "Noto Serif SC", "Songti SC", Georgia, serif;
-        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
-        --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        background: var(--bg-canvas);
-        color: var(--ink-primary);
-        font-family: var(--font-sans);
-        font-size: 14px;
-        line-height: 1.5;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      button,
-      input,
-      textarea,
-      select {
-        font-family: inherit;
-        font-size: inherit;
-        color: inherit;
-      }
-
-      button {
-        cursor: pointer;
-      }
-
-      /* ── Official Homepage (Swiss Architectural Minimalism) ─────────────────────── */
-      a.btn {
-        text-decoration: none;
-      }
-
-      .arch-canvas {
-        min-height: 100vh;
-        background: #f7f7f4;
-        color: #121210;
-        font-family: var(--font-sans);
-        font-variant-numeric: tabular-nums;
-        padding: 0 20px;
-      }
-
-      .arch-sheet {
-        max-width: 1120px;
-        margin: 0 auto;
-        background: #ffffff;
-        border-left: 1px solid #e6e6e1;
-        border-right: 1px solid #e6e6e1;
-        min-height: 100vh;
-      }
-
-      /* Registration Crosshairs (+) at Architectural Grid Intersections */
-      .arch-cross {
-        position: absolute;
-        width: 11px;
-        height: 11px;
-        pointer-events: none;
-        z-index: 3;
-      }
-
-      .arch-cross::before,
-      .arch-cross::after {
-        content: "";
-        position: absolute;
-        background: #b8b8b0;
-      }
-
-      .arch-cross::before {
-        left: 5px;
-        top: 0;
-        width: 1px;
-        height: 11px;
-      }
-
-      .arch-cross::after {
-        top: 5px;
-        left: 0;
-        width: 11px;
-        height: 1px;
-      }
-
-      .arch-cross-bl {
-        left: -6px;
-        bottom: -6px;
-      }
-
-      .arch-cross-br {
-        right: -6px;
-        bottom: -6px;
-      }
-
-      /* Top Navigation Rail */
-      .arch-nav {
-        position: sticky;
-        top: 0;
-        z-index: 40;
-        height: 58px;
-        padding: 0 36px;
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid #eaeae5;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-      }
-
-      .arch-brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-        color: #121210;
-      }
-
-      .arch-mark {
-        width: 22px;
-        height: 22px;
-        border-radius: 4px;
-        background: #121210;
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--font-serif);
-        font-size: 14px;
-        font-weight: 700;
-      }
-
-      .arch-wordmark {
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: -0.02em;
-      }
-
-      .arch-rev {
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.06em;
-        color: #8a8a82;
-        padding-left: 8px;
-        border-left: 1px solid #e4e4df;
-      }
-
-      .arch-nav-links {
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        font-size: 13px;
-      }
-
-      .arch-nav-links a {
-        text-decoration: none;
-        color: #66665f;
-        transition: color 0.14s ease;
-      }
-
-      .arch-nav-links a:hover {
-        color: #121210;
-      }
-
-      .arch-nav-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid #121210;
-        color: #121210 !important;
-        font-weight: 600;
-        transition: background 0.14s ease, color 0.14s ease;
-      }
-
-      .arch-nav-btn:hover {
-        background: #121210;
-        color: #ffffff !important;
-      }
-
-      /* Asymmetric Hero */
-      .arch-hero {
-        position: relative;
-        display: grid;
-        grid-template-columns: 1.12fr 0.96fr;
-        gap: 44px;
-        padding: 58px 36px 56px;
-        border-bottom: 1px solid #eaeae5;
-        align-items: center;
-      }
-
-      .arch-folio {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-family: var(--font-mono);
-        font-size: 11px;
-        letter-spacing: 0.07em;
-        color: #76766e;
-        margin-bottom: 22px;
-      }
-
-      .arch-folio-sep {
-        width: 18px;
-        height: 1px;
-        background: #c8c8c0;
-      }
-
-      .arch-h1 {
-        margin: 0 0 20px;
-        font-size: clamp(34px, 4vw, 48px);
-        font-weight: 600;
-        line-height: 1.07;
-        letter-spacing: -0.035em;
-        color: #121210;
-        max-width: 16ch;
-      }
-
-      .arch-italic {
-        font-family: var(--font-serif);
-        font-style: italic;
-        font-weight: 400;
-        letter-spacing: -0.01em;
-      }
-
-      .arch-lead {
-        margin: 0 0 28px;
-        font-size: 15.5px;
-        line-height: 1.65;
-        color: #55554f;
-        max-width: 48ch;
-      }
-
-      .arch-cta-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 32px;
-      }
-
-      .arch-btn-primary {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 40px;
-        padding: 0 18px;
-        border-radius: 999px;
-        background: #121210;
-        color: #ffffff;
-        text-decoration: none;
-        font-size: 13.5px;
-        font-weight: 500;
-        transition: background 0.14s ease, transform 0.1s ease;
-      }
-
-      .arch-btn-primary:hover {
-        background: #2b2b27;
-      }
-
-      .arch-btn-cli {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        height: 40px;
-        padding: 0 15px;
-        border-radius: 999px;
-        border: 1px solid #dcdcd6;
-        background: #fafaf8;
-        color: #121210;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        transition: border-color 0.14s ease, background 0.14s ease;
-      }
-
-      .arch-btn-cli:hover {
-        border-color: #121210;
-        background: #ffffff;
-      }
-
-      .arch-btn-cli code {
-        font-family: inherit;
-      }
-
-      .arch-specs {
-        margin: 0;
-        padding-top: 20px;
-        border-top: 1px solid #eeeeea;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .arch-specs dt {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        color: #8a8a82;
-        margin-bottom: 3px;
-      }
-
-      .arch-specs dd {
-        margin: 0;
-        font-size: 13px;
-        font-weight: 600;
-        color: #121210;
-      }
-
-      /* Precision Guardrail Instrument */
-      .arch-instrument {
-        background: #f5f5f2;
-        border: 1px solid #e4e4de;
-        border-radius: 14px;
-        padding: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-
-      .arch-inst-tabs {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
-        background: #ebebea;
-        padding: 3px;
-        border-radius: 9px;
-      }
-
-      .arch-inst-tab {
-        border: none;
-        background: transparent;
-        padding: 7px 8px;
-        border-radius: 6px;
-        font-size: 11.5px;
-        font-weight: 500;
-        color: #66665f;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-      }
-
-      .arch-inst-tab:hover {
-        color: #121210;
-      }
-
-      .arch-inst-tab:focus:not(:focus-visible) {
-        outline: none;
-      }
-
-      .arch-inst-tab:focus-visible {
-        outline: 1.5px solid #121210;
-        outline-offset: 1px;
-      }
-
-      .arch-inst-tab.is-active {
-        background: #ffffff;
-        color: #121210;
-        font-weight: 600;
-        box-shadow: 0 1px 2px rgba(18, 18, 16, 0.08);
-      }
-
-      .arch-inst-idx {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        color: #8a8a82;
-      }
-
-      .arch-inst-stage {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .arch-fade {
-        animation: archFade 0.2s ease-out;
-      }
-
-      @keyframes archFade {
-        from {
-          opacity: 0.45;
-          transform: translateY(2px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      .arch-slip {
-        background: #ffffff;
-        border: 1px solid #e4e4de;
-        border-radius: 10px;
-        padding: 15px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-      }
-
-      .arch-slip-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.04em;
-      }
-
-      .arch-slip-id {
-        color: #121210;
-        font-weight: 600;
-      }
-
-      .arch-slip-file {
-        color: #8a8a82;
-      }
-
-      .arch-slip-title {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 600;
-        color: #121210;
-        line-height: 1.4;
-      }
-
-      .arch-slip-quote {
-        margin: 0;
-        font-family: var(--font-serif);
-        font-style: italic;
-        font-size: 13px;
-        color: #66665f;
-        line-height: 1.45;
-      }
-
-      /* Precision Signal Wire Connector */
-      .arch-wire {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 2px 0;
-      }
-
-      .arch-wire-line {
-        width: 1px;
-        height: 12px;
-        background: #cfcfc8;
-      }
-
-      .arch-wire-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        border: 1px solid #dfdfd8;
-        background: #ffffff;
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        color: #121210;
-      }
-
-      .arch-wire-pulse {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #b42318;
-      }
-
-      .arch-wire-dim {
-        color: #76766e;
-      }
-
-      /* Matte Obsidian Hook Plate */
-      .arch-plate {
-        background: #141412;
-        color: #f4f4f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        font-family: var(--font-mono);
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .arch-plate-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 10px;
-        letter-spacing: 0.07em;
-        color: #8f8f87;
-        padding-bottom: 8px;
-        border-bottom: 1px solid #282824;
-      }
-
-      .arch-plate-status {
-        color: #f08070;
-        font-weight: 600;
-      }
-
-      .arch-plate-cmd {
-        font-size: 12px;
-        color: #ffffff;
-      }
-
-      .arch-plate-detail {
-        font-size: 11.5px;
-        color: #b7b7ae;
-        line-height: 1.5;
-      }
-
-      /* Section Headers */
-      .arch-section {
-        position: relative;
-        border-bottom: 1px solid #eaeae5;
-      }
-
-      .arch-section-last {
-        border-bottom: none;
-      }
-
-      .arch-sec-head {
-        padding: 48px 36px 32px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .arch-folio-tag {
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.08em;
-        color: #8a8a82;
-      }
-
-      .arch-h2 {
-        margin: 0;
-        font-size: clamp(24px, 2.7vw, 32px);
-        font-weight: 600;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        color: #121210;
-      }
-
-      .arch-h3 {
-        margin: 0 0 8px;
-        font-size: 16px;
-        font-weight: 600;
-        letter-spacing: -0.015em;
-        color: #121210;
-      }
-
-      /* 2x2 Swiss Hairline Matrix */
-      .arch-grid-2x2 {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        border-top: 1px solid #eaeae5;
-      }
-
-      .arch-cell {
-        padding: 28px 36px 32px;
-        border-bottom: 1px solid #eaeae5;
-        border-right: 1px solid #eaeae5;
-        transition: background 0.16s ease;
-      }
-
-      .arch-cell:nth-child(2n) {
-        border-right: none;
-      }
-
-      .arch-cell:nth-last-child(-n + 2) {
-        border-bottom: none;
-      }
-
-      .arch-cell:hover {
-        background: #fafaf8;
-      }
-
-      .arch-cell-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 14px;
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.06em;
-      }
-
-      .arch-cell-num {
-        color: #121210;
-        font-weight: 600;
-      }
-
-      .arch-cell-spec {
-        color: #8a8a82;
-      }
-
-      .arch-cell-body {
-        margin: 0;
-        font-size: 13.5px;
-        line-height: 1.62;
-        color: #55554f;
-        max-width: 44ch;
-      }
-
-      /* Inverted Matte-Ink Refusal Band (Visual Anchor) */
-      .arch-dark-band {
-        background: #141412;
-        color: #f4f4f0;
-        padding: 48px 36px;
-      }
-
-      .arch-dark-head {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 32px;
-      }
-
-      .arch-dark-kicker {
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.08em;
-        color: #8f8f87;
-      }
-
-      .arch-dark-h2 {
-        margin: 0;
-        font-size: clamp(24px, 2.6vw, 30px);
-        font-weight: 500;
-        letter-spacing: -0.025em;
-        color: #ffffff;
-      }
-
-      .arch-refusal-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        border-top: 1px solid #2b2b27;
-      }
-
-      .arch-refusal-cell {
-        padding: 20px 20px 0 0;
-        border-right: 1px solid #2b2b27;
-        padding-left: 20px;
-      }
-
-      .arch-refusal-cell:first-child {
-        padding-left: 0;
-      }
-
-      .arch-refusal-cell:last-child {
-        border-right: none;
-        padding-right: 0;
-      }
-
-      .arch-refusal-num {
-        display: inline-block;
-        font-family: var(--font-mono);
-        font-size: 11px;
-        color: #f08070;
-        margin-bottom: 10px;
-      }
-
-      .arch-refusal-title {
-        font-size: 14px;
-        font-weight: 600;
-        color: #ffffff;
-        margin-bottom: 6px;
-      }
-
-      .arch-refusal-note {
-        margin: 0;
-        font-size: 12.5px;
-        line-height: 1.55;
-        color: #a6a69d;
-      }
-
-      /* Unified Architectural Pricing Ledger */
-      .arch-pricing-ledger {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        border-top: 1px solid #eaeae5;
-      }
-
-      .arch-tier {
-        padding: 30px 36px 36px;
-        border-right: 1px solid #eaeae5;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .arch-tier:last-child {
-        border-right: none;
-      }
-
-      .arch-tier.is-primary {
-        background: #fafaf7;
-        box-shadow: inset 0 2px 0 #121210;
-      }
-
-      .arch-tier-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      .arch-tier-name {
-        font-size: 14px;
-        font-weight: 600;
-        color: #121210;
-      }
-
-      .arch-tier-tag {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        letter-spacing: 0.06em;
-        color: #76766e;
-        border: 1px solid #e0e0da;
-        padding: 2px 7px;
-        border-radius: 4px;
-      }
-
-      .arch-tier-tag.is-solid {
-        background: #121210;
-        border-color: #121210;
-        color: #ffffff;
-      }
-
-      .arch-tier-price {
-        font-size: 36px;
-        font-weight: 600;
-        letter-spacing: -0.04em;
-        line-height: 1.05;
-        color: #121210;
-        margin-top: 4px;
-      }
-
-      .arch-tier-price span {
-        font-size: 13px;
-        font-weight: 400;
-        letter-spacing: 0;
-        color: #76766e;
-        margin-left: 3px;
-      }
-
-      .arch-tier-desc {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.55;
-        color: #55554f;
-      }
-
-      .arch-tier-list {
-        margin: 8px 0 14px;
-        padding: 14px 0 0;
-        border-top: 1px solid #eeeeea;
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-        font-size: 13px;
-        color: #44443f;
-        flex: 1;
-      }
-
-      .arch-tier-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        height: 40px;
-        font-size: 13px;
-        font-weight: 600;
-        color: #121210;
-        text-decoration: none;
-      }
-
-      .arch-tier-link:hover {
-        text-decoration: underline;
-        text-underline-offset: 4px;
-      }
-
-      .arch-tier-cta {
-        width: 100%;
-      }
-
-      /* Footer */
-      .arch-footer {
-        border-top: 1px solid #eaeae5;
-        padding: 22px 36px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        font-size: 12.5px;
-        background: #fafaf8;
-      }
-
-      .arch-footer-left {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 600;
-      }
-
-      .arch-footer-muted {
-        font-weight: 400;
-        color: #76766e;
-      }
-
-      .arch-footer-links {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-      }
-
-      .arch-footer-links a {
-        color: #66665f;
-        text-decoration: none;
-      }
-
-      .arch-footer-links a:hover {
-        color: #121210;
-      }
-
-      @media (max-width: 960px) {
-        .arch-hero,
-        .arch-grid-2x2,
-        .arch-pricing-ledger {
-          grid-template-columns: 1fr;
-        }
-        .arch-refusal-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 20px;
-        }
-        .arch-refusal-cell {
-          border-right: none;
-          padding: 16px 0 0;
-        }
-        .arch-cell,
-        .arch-tier {
-          border-right: none;
-          border-bottom: 1px solid #eaeae5;
-        }
-        .arch-cell:last-child,
-        .arch-tier:last-child {
-          border-bottom: none;
-        }
-      }
-
-      @media (max-width: 640px) {
-        .arch-canvas {
-          padding: 0;
-        }
-        .arch-sheet {
-          border-left: none;
-          border-right: none;
-        }
-        .arch-nav,
-        .arch-hero,
-        .arch-sec-head,
-        .arch-cell,
-        .arch-dark-band,
-        .arch-tier,
-        .arch-footer {
-          padding-left: 18px;
-          padding-right: 18px;
-        }
-        .arch-nav-links a:not(.arch-nav-btn) {
-          display: none;
-        }
-        .arch-refusal-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="arch-canvas">
-      <div class="arch-sheet">
-        <!-- ── Top Architectural Rail ─────────────────────────────────────── -->
-        <header class="arch-nav">
-          <a href="/" class="arch-brand">
-            <span class="arch-mark" aria-hidden="true">Z</span>
-            <span class="arch-wordmark">Zeno</span>
-            <span class="arch-rev">REV 2.0</span>
-          </a>
-
-          <nav class="arch-nav-links" aria-label="Primary">
-            <a href="#system">System</a>
-            <a href="#boundaries">Boundaries</a>
-            <a href="#pricing">Pricing</a>
-            <a
-              href="https://github.com/VanillaCoca/deepzeno"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
-            </a>
-            <a href="https://app.deepzeno.ai/zeno-demo" class="arch-nav-btn">
-              Live demo
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-            </a>
-          </nav>
-        </header>
-
-        <!-- ── Hero: Asymmetric Swiss Folio + Precision Guardrail Instrument ─ -->
-        <section class="arch-hero">
-          <span class="arch-cross arch-cross-bl" aria-hidden="true"></span>
-          <span class="arch-cross arch-cross-br" aria-hidden="true"></span>
-
-          <div class="arch-hero-left">
-            <div class="arch-folio">
-              <span>FOLIO 01</span>
-              <span class="arch-folio-sep" aria-hidden="true"></span>
-              <span>FOR 2–5 PERSON AI FOUNDING TEAMS</span>
-            </div>
-
-            <h1 class="arch-h1">
-              One <em class="arch-italic">quiet ledger</em> between founders and
-              coding agents.
-            </h1>
-
-            <p class="arch-lead">
-              Settle direction in Claude.ai and WeChat. Ship in Claude Code and
-              Cursor. Zeno syncs ratified rules via MCP 2026-07-28 and catches
-              drift locally before a single line is written.
-            </p>
-
-            <div class="arch-cta-row">
-              <a href="https://app.deepzeno.ai/zeno-demo" class="arch-btn-primary">
-                Explore live demo
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-              </a>
-
-              <button
-                type="button"
-                id="copy-cli-btn"
-                class="arch-btn-cli"
-                title="Copy CLI install command"
-              >
-                <code>npx @zeno/init --slug zeno-demo</code>
-                <svg id="icon-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                <svg id="icon-check" style="display: none" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              </button>
-            </div>
-
-            <dl class="arch-specs">
-              <div>
-                <dt>INTERCEPT</dt>
-                <dd>&lt;5ms local</dd>
-              </div>
-              <div>
-                <dt>PROTOCOL</dt>
-                <dd>MCP 2026-07-28</dd>
-              </div>
-              <div>
-                <dt>PRECISION</dt>
-                <dd>0% injection FP</dd>
-              </div>
-            </dl>
-          </div>
-
-          <!-- Right Column: Precision Guardrail Instrument -->
-          <div
-            class="arch-instrument"
-            aria-label="Interactive guardrail demonstration"
-          >
-            <div class="arch-inst-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                data-demo="neo4j"
-                aria-selected="true"
-                class="arch-inst-tab is-active"
-              >
-                <span class="arch-inst-idx">01</span>
-                <span>Neo4j blocked</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-demo="chat"
-                aria-selected="false"
-                class="arch-inst-tab"
-              >
-                <span class="arch-inst-idx">02</span>
-                <span>Chat ruled out</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-demo="pivot"
-                aria-selected="false"
-                class="arch-inst-tab"
-              >
-                <span class="arch-inst-idx">03</span>
-                <span>Overnight pivot</span>
-              </button>
-            </div>
-
-            <div class="arch-inst-stage">
-              <!-- Upper Slip: Ratified Decision -->
-              <div id="inst-slip" class="arch-slip arch-fade">
-                <div class="arch-slip-meta">
-                  <span id="inst-slip-id" class="arch-slip-id">D-1 · SETTLED · TECH</span>
-                  <span class="arch-slip-file">.zeno/DECISIONS.md</span>
-                </div>
-                <p id="inst-slip-title" class="arch-slip-title">Single Supabase Postgres 16 store — zero Neo4j or pgvector.</p>
-                <p id="inst-slip-quote" class="arch-slip-quote">“Cut Neo4j and pgvector completely. Under 150 nodes fit whole in context.”</p>
-              </div>
-
-              <!-- Precision Signal Wire -->
-              <div class="arch-wire" aria-hidden="true">
-                <div class="arch-wire-line"></div>
-                <div class="arch-wire-pill">
-                  <span class="arch-wire-pulse"></span>
-                  <span id="inst-wire-label">PreToolUse Hook</span>
-                  <span id="inst-wire-metric" class="arch-wire-dim">· 1.9ms local</span>
-                </div>
-                <div class="arch-wire-line"></div>
-              </div>
-
-              <!-- Lower Plate: Matte Ink Hook Terminal -->
-              <div id="inst-plate" class="arch-plate arch-fade">
-                <div class="arch-plate-head">
-                  <span id="inst-plate-surface">CLAUDE CODE / CURSOR</span>
-                  <span id="inst-plate-status" class="arch-plate-status">INTERCEPTED BY D-1</span>
-                </div>
-                <div id="inst-plate-cmd" class="arch-plate-cmd">$ pnpm add neo4j-driver pgvector</div>
-                <div id="inst-plate-detail" class="arch-plate-detail">Confirm override or run /zeno-sync to stage an explicit overturn.</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Section 2: 2×2 Swiss Hairline Capability Grid ──────────────── -->
-        <section id="system" class="arch-section">
-          <span class="arch-cross arch-cross-bl" aria-hidden="true"></span>
-          <span class="arch-cross arch-cross-br" aria-hidden="true"></span>
-
-          <div class="arch-sec-head">
-            <span class="arch-folio-tag">FOLIO 02 · ARCHITECTURE</span>
-            <h2 class="arch-h2">
-              Four primitives, built <em class="arch-italic">all the way</em> to
-              the terminal.
-            </h2>
-          </div>
-
-          <div class="arch-grid-2x2">
-            <article class="arch-cell">
-              <div class="arch-cell-top">
-                <span class="arch-cell-num">01</span>
-                <span class="arch-cell-spec">MAX 3 ACTIVE BETS</span>
-              </div>
-              <h3 class="arch-h3">One-page ledger</h3>
-              <p class="arch-cell-body">
-                Core Premise and Settled Rules over three fixed columns: Active Bets with 1-step atomic Swap-In, Reality Checks, and Not Doing.
-              </p>
-            </article>
-
-            <article class="arch-cell">
-              <div class="arch-cell-top">
-                <span class="arch-cell-num">02</span>
-                <span class="arch-cell-spec">0% INJECTION FP</span>
-              </div>
-              <h3 class="arch-h3">Zero migration</h3>
-              <p class="arch-cell-body">
-                Keep Claude.ai, WeChat, Claude Code, and Cursor. Stage via MCP 2026-07-28, /zeno-sync, or ⌘V paste — chatter filtered out.
-              </p>
-            </article>
-
-            <article class="arch-cell">
-              <div class="arch-cell-top">
-                <span class="arch-cell-num">03</span>
-                <span class="arch-cell-spec">5s / 30s DUAL SPEED</span>
-              </div>
-              <h3 class="arch-h3">Redline review</h3>
-              <p class="arch-cell-body">
-                Sentence-level diffs, server-validated impacted cards, Then-vs-Now quotes, and 1-click forward revert. Never hard-locks a solo push.
-              </p>
-            </article>
-
-            <article class="arch-cell">
-              <div class="arch-cell-top">
-                <span class="arch-cell-num">04</span>
-                <span class="arch-cell-spec">&lt;5ms LOCAL HOOK</span>
-              </div>
-              <h3 class="arch-h3">IDE guardrails</h3>
-              <p class="arch-cell-body">
-                npx @zeno/init wires Claude Code and Cursor in one command. Pulls gitignored .zeno/DECISIONS.md with zero main-branch commits.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <!-- ── Section 3: Inverted Matte-Ink Refusal Band (Visual Anchor) ─── -->
-        <section id="boundaries" class="arch-dark-band">
-          <div class="arch-dark-head">
-            <span class="arch-dark-kicker">FOLIO 03 · RULED OUT BY DESIGN</span>
-            <h2 class="arch-dark-h2">
-              What Zeno <em class="arch-italic">refuses</em> to become.
-            </h2>
-          </div>
-
-          <div class="arch-refusal-grid">
-            <div class="arch-refusal-cell">
-              <span class="arch-refusal-num">×01</span>
-              <div class="arch-refusal-title">No built-in chat</div>
-              <p class="arch-refusal-note">Stay in Claude Max, ChatGPT Pro, and Cursor.</p>
-            </div>
-
-            <div class="arch-refusal-cell">
-              <span class="arch-refusal-num">×02</span>
-              <div class="arch-refusal-title">No Day-1 BYOK wall</div>
-              <p class="arch-refusal-note">14-day zero-card trial → Solo Free forever.</p>
-            </div>
-
-            <div class="arch-refusal-cell">
-              <span class="arch-refusal-num">×03</span>
-              <div class="arch-refusal-title">No commits to main</div>
-              <p class="arch-refusal-note">Local SessionStart pull, zero git log spam.</p>
-            </div>
-
-            <div class="arch-refusal-cell">
-              <span class="arch-refusal-num">×04</span>
-              <div class="arch-refusal-title">No per-seat tax</div>
-              <p class="arch-refusal-note">Flat team pricing for 2–5 founding partners.</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Section 4: Unified Architectural Pricing Ledger ────────────── -->
-        <section id="pricing" class="arch-section arch-section-last">
-          <div class="arch-sec-head">
-            <span class="arch-folio-tag">
-              FOLIO 04 · FLAT TEAM PRICING · 14-DAY ZERO-CARD TRIAL
-            </span>
-            <h2 class="arch-h2">
-              Never pay extra to invite a <em class="arch-italic">co-founder</em>.
-            </h2>
-          </div>
-
-          <div class="arch-pricing-ledger">
-            <div class="arch-tier">
-              <div class="arch-tier-top">
-                <span class="arch-tier-name">Solo</span>
-                <span class="arch-tier-tag">AFTER TRIAL</span>
-              </div>
-              <div class="arch-tier-price">$0<span>/mo</span></div>
-              <p class="arch-tier-desc">
-                Graceful automatic fallback with zero BYOK setup wall.
-              </p>
-              <ul class="arch-tier-list">
-                <li>1 member · 1 project</li>
-                <li>$0.30/mo platform AI pool</li>
-                <li>Full SuperMap, MCP &amp; local hooks</li>
-              </ul>
-              <a href="https://app.deepzeno.ai/zeno-demo" class="arch-tier-link">
-                Try live demo
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-              </a>
-            </div>
-
-            <div class="arch-tier is-primary">
-              <div class="arch-tier-top">
-                <span class="arch-tier-name">Team Flat</span>
-                <span class="arch-tier-tag is-solid">14D FREE TRIAL</span>
-              </div>
-              <div class="arch-tier-price">$29<span>/mo</span></div>
-              <p class="arch-tier-desc">
-                $24/mo billed annually. Built for 2–5 person founding duos.
-              </p>
-              <ul class="arch-tier-list">
-                <li>Up to 5 members · Unlimited projects</li>
-                <li>$4.00/mo shared account AI pool</li>
-                <li>Watermark re-entry, co-sign &amp; C3 triggers</li>
-              </ul>
-              <a href="https://app.deepzeno.ai/zeno-demo" class="arch-btn-primary arch-tier-cta">
-                Start 14-day trial
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-              </a>
-            </div>
-
-            <div class="arch-tier">
-              <div class="arch-tier-top">
-                <span class="arch-tier-name">Studio</span>
-                <span class="arch-tier-tag">MULTI-POD</span>
-              </div>
-              <div class="arch-tier-price">$79<span>/mo</span></div>
-              <p class="arch-tier-desc">
-                For product studios running parallel bets &amp; self-hosting.
-              </p>
-              <ul class="arch-tier-list">
-                <li>Up to 15 members · Unlimited projects</li>
-                <li>$12.00/mo shared account AI pool</li>
-                <li>Docker / Cloud Run standalone ready</li>
-              </ul>
-              <a
-                href="https://github.com/VanillaCoca/deepzeno"
-                target="_blank"
-                rel="noreferrer"
-                class="arch-tier-link"
-              >
-                Self-host guide
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Single-Line Folio Footer ───────────────────────────────────── -->
-        <footer class="arch-footer">
-          <div class="arch-footer-left">
-            <span class="arch-mark" aria-hidden="true">Z</span>
-            <span>Zeno v2.0</span>
-            <span class="arch-footer-muted">· Open Core (AGPL-3.0)</span>
-          </div>
-          <div class="arch-footer-links">
-            <a href="https://app.deepzeno.ai/zeno-demo">Demo</a>
-            <a
-              href="https://app.deepzeno.ai/api/projects/zeno-demo/brief"
-              target="_blank"
-              rel="noreferrer"
-            >
-              DECISIONS.md
-            </a>
-            <a
-              href="https://app.deepzeno.ai/.well-known/oauth-protected-resource/api/mcp/zeno-demo"
-              target="_blank"
-              rel="noreferrer"
-            >
-              RFC 9728
-            </a>
-            <a
-              href="https://github.com/VanillaCoca/deepzeno"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
-            </a>
-          </div>
-        </footer>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZENO — Make your research and planning more insightful</title>
+<meta name="description" content="An insight-first AI workspace for long-cycle projects. ZENO researches your open questions, keeps every judgment you confirm, and shows how your thinking connects — even as the goal shifts under you." />
+<meta property="og:title" content="ZENO — Insight-first AI" />
+<meta property="og:description" content="Make your research and planning more insightful." />
+<meta property="og:type" content="website" />
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="alternate icon" href="assets/favicon.svg" />
+<link rel="apple-touch-icon" href="assets/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#15110F;
+    --bg-1:#1C1714;
+    --bg-2:#231C18;
+    --line:#2C2420;
+    --line-2:#1F1916;
+    --line-strong:#3A322C;
+    --text:#ECE5DE;
+    --dim:#A79E96;
+    --faint:#6E655D;
+    --hi:#F4EEE7;
+    --btn-fg:#1A130F;
+    --ok:#CBB8A6;
+    --accent:#D58468;
+    --nav-bg:rgba(21,17,15,.72);
+    --hover-tint:rgba(255,255,255,.04);
+    --focus-ring:rgba(255,255,255,.07);
+    --logo-invert:1;
+    --grain-opacity:.05;
+    --shadow:0 30px 90px -50px rgba(0,0,0,.85);
+    --win-dot:#2A2320;
+    --net-rgb:236,229,222;
+    --node-truth-fill:rgba(236,229,222,.10);
+    --node-truth-stroke:#4A413B;
+    --node-stroke:#352D28;
+    --node-stroke-faint:#2A231F;
+    --edge:#2C2420;
+    --edge-live:#4A403A;
+    --green:#9DB88A;
+    --green-soft:rgba(157,184,138,.13);
+    --amber:#C9924B;
+    --amber-soft:rgba(201,146,75,.14);
+    --purple:#A79BD8;
+    --radius:16px;
+    --radius-sm:11px;
+    --maxw:1120px;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  [data-theme="light"]{
+    color-scheme:light;
+    --bg:#F3EEE5;
+    --bg-1:#FBF8F1;
+    --bg-2:#F7F2EA;
+    --line:#E4DBCC;
+    --line-2:#ECE4D8;
+    --line-strong:#D6CBB8;
+    --text:#221E19;
+    --dim:#6B6157;
+    --faint:#9A8E7F;
+    --hi:#1A1611;
+    --btn-fg:#F5F0E8;
+    --ok:#7A6A53;
+    --accent:#BC5B3B;
+    --nav-bg:rgba(243,238,229,.72);
+    --hover-tint:rgba(40,30,20,.04);
+    --focus-ring:rgba(40,30,20,.06);
+    --logo-invert:0;
+    --grain-opacity:.03;
+    --shadow:0 30px 80px -50px rgba(70,50,30,.22);
+    --win-dot:#DCD3C4;
+    --net-rgb:60,52,44;
+    --node-truth-fill:rgba(60,52,44,.06);
+    --node-truth-stroke:#CBBEAA;
+    --node-stroke:#D8CDBB;
+    --node-stroke-faint:#E0D6C6;
+    --edge:#DDD2C0;
+    --edge-live:#C9BCA6;
+    --green:#5F7F49;
+    --green-soft:rgba(95,127,73,.10);
+    --amber:#9A6B22;
+    --amber-soft:rgba(154,107,34,.10);
+    --purple:#6F5FB0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--text);font-family:var(--sans);
+    font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;overflow-x:hidden;
+    transition:background-color .35s ease,color .35s ease;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px;position:relative;z-index:2}
+
+  /* film grain overlay */
+  .grain{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:var(--grain-opacity);mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  /* eyebrow */
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;color:var(--dim);display:inline-flex;align-items:center;gap:7px}
+  .eyebrow::before{content:"//";color:var(--faint)}
+
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-size:15px;font-weight:550;padding:11px 18px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:transform .12s,background .18s,border-color .18s,opacity .18s;white-space:nowrap}
+  .btn-primary{background:var(--hi);color:var(--btn-fg);font-weight:600}
+  .btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+  .btn-ghost{border-color:var(--line);color:var(--text);background:transparent}
+  .btn-ghost:hover{border-color:var(--dim);background:var(--hover-tint)}
+  .btn:active{transform:translateY(0)}
+  .btn .arr{transition:transform .18s}
+  .btn:hover .arr{transform:translateX(3px)}
+
+  /* nav */
+  header.nav{position:sticky;top:0;z-index:60;backdrop-filter:saturate(140%) blur(14px);background:var(--nav-bg);border-bottom:1px solid var(--line-2)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.16em;font-size:15px}
+  .brand img{width:30px;height:30px;filter:invert(var(--logo-invert));opacity:.96}
+  .nav-links{display:flex;align-items:center;gap:30px}
+  .nav-links a.navlink{color:var(--dim);font-size:14.5px;transition:color .18s}
+  .nav-links a.navlink:hover{color:var(--text)}
+  @media(max-width:760px){.nav-links a.navlink{display:none}}
+  .theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer;transition:border-color .2s,color .2s}
+  .theme-toggle:hover{border-color:var(--dim);color:var(--text)}
+  .theme-toggle svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .ic-moon{display:none}
+  [data-theme="light"] .ic-sun{display:none}
+  [data-theme="light"] .ic-moon{display:block}
+
+  /* hero */
+  .hero{padding:104px 0 44px;text-align:center;position:relative;overflow:hidden}
+  .hero-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .hero-bg canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(58% 52% at 50% 30%,var(--bg) 0%,transparent 72%)}
+  .hero .eyebrow{margin-bottom:24px}
+  h1{font-size:clamp(40px,6.6vw,76px);line-height:1.03;letter-spacing:-.035em;font-weight:600;margin:0 auto;max-width:15ch;color:var(--hi)}
+  .hero .sub{margin:28px auto 0;font-size:clamp(17px,2vw,20px);line-height:1.62;color:var(--dim);max-width:62ch;font-weight:400}
+  .hero-cta{display:flex;gap:12px;justify-content:center;margin-top:36px;flex-wrap:wrap}
+  .hero-cta .btn{padding:13px 22px;font-size:15.5px}
+  .micro{margin-top:18px;font-size:13px;color:var(--faint);font-family:var(--mono);letter-spacing:.02em}
+
+  /* hero product window */
+  .window{margin:66px auto 0;max-width:1000px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg-1);box-shadow:var(--shadow)}
+  .win-bar{display:flex;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid var(--line-2)}
+  .win-dots{display:flex;gap:7px}
+  .win-dots span{width:11px;height:11px;border-radius:50%;background:var(--win-dot)}
+  .win-title{font-family:var(--mono);font-size:12.5px;color:var(--faint);display:flex;align-items:center;gap:8px}
+  .win-title b{color:var(--dim);font-weight:500}
+  .win-body{padding:10px;color:var(--text)}
+
+  /* generic section */
+  section{padding:100px 0;position:relative;z-index:1}
+  .sec-top{border-top:1px solid var(--line-2)}
+  .sec-head{max-width:64ch}
+  .sec-head.center{margin:0 auto;text-align:center}
+  h2{font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:18px 0 0;color:var(--hi)}
+  .sec-head p{margin-top:18px;color:var(--dim);font-size:18px;max-width:60ch}
+  .sec-head.center p{margin-left:auto;margin-right:auto}
+
+  /* "for" chips strip */
+  .forstrip{border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+  .forstrip .wrap{padding-top:32px;padding-bottom:32px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
+  .forstrip .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .chip{font-size:14px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:7px 15px;background:transparent;transition:border-color .2s,color .2s}
+  .chip:hover{border-color:var(--dim);color:var(--text)}
+
+  /* contrast / problem */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:48px}
+  @media(max-width:740px){.compare{grid-template-columns:1fr}}
+  .cmp{border:1px solid var(--line);border-radius:var(--radius);padding:30px 28px;background:var(--bg-1)}
+  .cmp.zeno{border-color:var(--line-strong);background:var(--bg-2)}
+  .cmp .tag{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .cmp.zeno .tag{color:var(--text)}
+  .cmp h3{margin-top:12px;font-size:21px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .cmp ul{list-style:none;margin-top:18px;display:flex;flex-direction:column;gap:12px}
+  .cmp li{display:grid;grid-template-columns:18px 1fr;gap:11px;color:var(--dim);font-size:15px;line-height:1.5}
+  .cmp li .mk{font-family:var(--mono);padding-top:1px}
+  .cmp.old li .mk{color:var(--faint)}
+  .cmp.zeno li .mk{color:var(--text)}
+  .cmp svg{display:block;width:100%;height:auto;margin-top:20px}
+  .cmp-line{margin-top:16px;color:var(--dim);font-size:15px;line-height:1.55}
+
+  /* vision art band */
+  .vision{position:relative;padding:128px 0;text-align:center;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);overflow:hidden}
+  .vision svg.flow{position:absolute;inset:0;width:100%;height:100%;z-index:0;color:var(--text)}
+  .vision::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 70% at 50% 50%,transparent 30%,var(--bg) 92%);z-index:1}
+  .vision .wrap{z-index:2}
+  .vision .vq{font-size:clamp(28px,4.6vw,50px);line-height:1.16;letter-spacing:-.03em;font-weight:600;color:var(--hi);max-width:18ch;margin:0 auto}
+  .vision .vs{margin:26px auto 0;color:var(--dim);font-size:18px;max-width:54ch;line-height:1.6}
+  .vision .vcred{margin-top:22px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+
+  /* alternating feature rows */
+  .feature{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;padding:58px 0;border-top:1px solid var(--line-2)}
+  .feature:first-of-type{border-top:none}
+  .feature.flip .ftext{order:2}
+  @media(max-width:860px){.feature{grid-template-columns:1fr;gap:30px}.feature.flip .ftext{order:0}}
+  .ftext .fnum{font-family:var(--mono);font-size:12.5px;color:var(--dim);letter-spacing:.05em}
+  .ftext h3{margin-top:14px;font-size:clamp(22px,2.6vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.16;color:var(--hi)}
+  .ftext p{margin-top:14px;color:var(--dim);font-size:16.5px;line-height:1.62;max-width:46ch}
+  .ftext .mech{margin-top:18px;font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.02em}
+  .fvis{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-1);padding:0;min-height:250px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .fvis svg{display:block;width:100%;height:auto;color:var(--text)}
+
+  /* how it works steps */
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;margin-top:52px;background:var(--line-2);border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden}
+  @media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--bg-1);padding:28px 22px}
+  .step .si{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .step h4{margin-top:14px;font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .step p{margin-top:8px;color:var(--dim);font-size:14px;line-height:1.5}
+
+  /* benefits grid */
+  .bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:50px}
+  @media(max-width:860px){.bgrid{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.bgrid{grid-template-columns:1fr}}
+  .bcard{border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px;background:var(--bg-1);transition:border-color .2s,transform .2s}
+  .bcard:hover{border-color:var(--line-strong);transform:translateY(-3px)}
+  .bcard .ic{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--text)}
+  .bcard .ic svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+  .bcard h4{margin-top:18px;font-size:17.5px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .bcard p{margin-top:9px;color:var(--dim);font-size:15px;line-height:1.55}
+
+  /* NOT band */
+  .notgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:46px}
+  @media(max-width:740px){.notgrid{grid-template-columns:1fr}}
+  .notitem{display:grid;grid-template-columns:22px 1fr;gap:13px;border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:20px 22px;background:var(--bg-1);color:var(--dim);font-size:15.5px;line-height:1.5}
+  .notitem .x{color:var(--faint);font-family:var(--mono);padding-top:1px}
+  .notitem b{color:var(--text);font-weight:600}
+
+  /* faq */
+  .faq{margin-top:44px;border-top:1px solid var(--line-2)}
+  details{border-bottom:1px solid var(--line-2)}
+  summary{list-style:none;cursor:pointer;padding:23px 4px;display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:17.5px;font-weight:550;letter-spacing:-.01em;color:var(--text)}
+  summary::-webkit-details-marker{display:none}
+  summary .plus{flex:0 0 auto;width:22px;height:22px;position:relative;transition:transform .2s}
+  summary .plus::before,summary .plus::after{content:"";position:absolute;background:var(--dim);border-radius:2px}
+  summary .plus::before{top:10px;left:3px;width:16px;height:2px}
+  summary .plus::after{left:10px;top:3px;width:2px;height:16px;transition:opacity .2s}
+  details[open] summary .plus::after{opacity:0}
+  details[open] summary{color:var(--hi)}
+  .faq-a{padding:0 4px 24px;color:var(--dim);font-size:16px;line-height:1.66;max-width:72ch}
+
+  /* final cta */
+  .final{text-align:center;border-top:1px solid var(--line-2)}
+  .final-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--bg-1);padding:74px 32px}
+  .final-card canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.7}
+  .final-card::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 80% at 50% 40%,transparent 20%,var(--bg-1) 90%);z-index:1}
+  .final-card .wrap, .final-card > *:not(canvas):not(.final-card::after){position:relative;z-index:2}
+  .final-card .inner{position:relative;z-index:2}
+  .final h2{max-width:20ch;margin:0 auto}
+  .final p{margin-top:18px;color:var(--dim);font-size:18px}
+  .wl{display:flex;gap:10px;justify-content:center;margin:34px auto 0;max-width:460px;flex-wrap:wrap}
+  .wl input{flex:1 1 230px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:15.5px;padding:13px 15px;font-family:var(--sans)}
+  .wl input::placeholder{color:var(--faint)}
+  .wl input:focus{outline:none;border-color:var(--dim);box-shadow:0 0 0 3px var(--focus-ring)}
+  .wl .btn-primary{padding:13px 20px}
+  .wl-ok{display:none;margin-top:20px;color:var(--ok);font-size:15.5px;font-family:var(--mono)}
+
+  /* footer */
+  footer{border-top:1px solid var(--line-2);padding:48px 0;color:var(--faint);font-size:13.5px}
+  .foot-inner{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+  .foot-inner .brand{font-size:13px;color:var(--dim)}
+  .foot-inner .brand img{width:18px;height:18px}
+  .lang{font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+
+  /* svg helpers — monochrome */
+  .node-pill{fill:var(--bg-2);stroke:var(--line)}
+  .node-truth{fill:var(--node-truth-fill);stroke:var(--node-truth-stroke)}
+  .node-cand{fill:transparent;stroke:var(--node-stroke);stroke-dasharray:4 3}
+  .node-idea{fill:transparent;stroke:var(--node-stroke-faint);stroke-dasharray:2 3}
+  .edge{stroke:var(--edge);stroke-width:1.4;fill:none}
+  .edge-live{stroke:var(--edge-live);stroke-width:1.5;fill:none}
+  .nlab{font-family:var(--sans);font-size:12.5px;fill:var(--text)}
+  .nlab.dim{fill:var(--dim)}
+  .ntag{font-family:var(--mono);font-size:9px;letter-spacing:.08em}
+
+  /* hero truth-graph showcase (semantic bands, real-case data) */
+  .tg .band{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;fill:var(--faint)}
+  .tg .band.amber{fill:var(--amber)}
+  .tg .cell{fill:var(--bg-2);stroke:var(--node-stroke)}
+  .tg .cell.hypo{stroke-dasharray:5 4}
+  .tg .cell.truth{fill:var(--green-soft);stroke:var(--green)}
+  .tg .cell.open{fill:var(--amber-soft);stroke:var(--amber)}
+  .tg .cell.cand{fill:transparent;stroke:var(--purple);stroke-dasharray:4 3}
+  .tg .cell.alert{fill:var(--amber-soft);stroke:var(--amber)}
+  .tg .tag{font-family:var(--mono);font-size:9px;letter-spacing:.08em;fill:var(--faint)}
+  .tg .tag.green{fill:var(--green)}
+  .tg .tag.amber{fill:var(--amber)}
+  .tg .tag.purple{fill:var(--purple)}
+  .tg .txt{font-family:var(--sans);font-size:13px;fill:var(--text)}
+  .tg .txt.dim{fill:var(--dim)}
+  .tg .tg-e{stroke:var(--edge-live);stroke-width:1.4;fill:none}
+  .tg .tg-e.dashed{stroke-dasharray:5 4}
+  .tg .tg-e.amberline{stroke:var(--amber);stroke-dasharray:4 3;stroke-width:1.3}
+  .tg .arr{fill:var(--edge-live)}
+  .tg .arr.amber{fill:var(--amber)}
+  .tg .badge circle{fill:var(--bg-1);stroke:var(--edge-live);stroke-width:1.2}
+  .tg .badge text{font-family:var(--mono);font-size:10px;fill:var(--dim)}
+  .tg .elab rect{fill:var(--bg-1);stroke:var(--line)}
+  .tg .elab text{font-family:var(--mono);font-size:9.5px;fill:var(--dim)}
+  .tg .radar-dot{fill:var(--amber)}
+  .tg .radar-ring{fill:none;stroke:var(--amber);stroke-width:1.2;opacity:0;transform-box:fill-box;transform-origin:center}
+  /* entrance choreography — runs once the hero window reveals (.in) */
+  @keyframes tg-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes tg-fade{from{opacity:0}to{opacity:1}}
+  @keyframes tg-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes tg-pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
+  @keyframes tg-pulse{0%{transform:scale(.5);opacity:.75}80%,100%{transform:scale(2.6);opacity:0}}
+  .tg .tg-n,.tg .badge,.tg .elab{transform-box:fill-box;transform-origin:center}
+  .window.in .tg .tg-n{animation:tg-in .55s cubic-bezier(.2,.6,.2,1) backwards}
+  .window.in .tg .tg-e.solid{stroke-dasharray:1;stroke-dashoffset:0;animation:tg-draw .55s ease backwards}
+  .window.in .tg .tg-e.dashed,.window.in .tg .tg-e.amberline{animation:tg-fade .55s ease backwards}
+  .window.in .tg .badge,.window.in .tg .elab{animation:tg-pop .4s cubic-bezier(.2,.6,.3,1.4) backwards}
+  .window.in .tg .radar-ring{animation:tg-pulse 2.4s ease-out 2.4s infinite}
+  @media(prefers-reduced-motion:reduce){
+    .window.in .tg .tg-n,.window.in .tg .tg-e.solid,.window.in .tg .tg-e.dashed,
+    .window.in .tg .tg-e.amberline,.window.in .tg .badge,.window.in .tg .elab,
+    .window.in .tg .radar-ring{animation:none}
+  }
+
+  /* partner / programs strip */
+  .partners{border-top:1px solid var(--line-2)}
+  .partners .wrap{padding:32px 28px;display:flex;flex-direction:column;align-items:center;gap:18px}
+  .plabel{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .plogos{display:flex;align-items:center;gap:42px;flex-wrap:wrap;justify-content:center}
+  .plogo{display:inline-flex;align-items:center;justify-content:center;opacity:.85;transition:opacity .2s}
+  .plogo:hover{opacity:1}
+  .plogo .txt{color:var(--dim);font-weight:600;font-size:16px;letter-spacing:-.01em;white-space:nowrap}
+  .plogo img{width:auto;display:block}
+  .plogo .on-light{display:none}
+  [data-theme="light"] .plogo .on-dark{display:none}
+  [data-theme="light"] .plogo .on-light{display:block}
+  .plogo.p-nvidia img{height:46px}
+  .plogo.p-aws img{height:40px}
+  .plogo.p-google img{height:30px}
+  .plogo.p-ms img{height:26px}
+  @media(max-width:620px){.plogos{gap:26px}.plogo.p-nvidia img{height:34px}.plogo.p-aws img{height:30px}.plogo.p-google img{height:22px}.plogo.p-ms img{height:19px}}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.2,.6,.2,1),transform .7s cubic-bezier(.2,.6,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+</style>
+<script>
+  /* set theme before paint to avoid flash */
+  (function(){
+    try{
+      var t = localStorage.getItem('zeno-theme');
+      if(!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    }catch(e){ document.documentElement.setAttribute('data-theme','dark'); }
+  })();
+</script>
+</head>
+<body>
+<a id="top"></a>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><img src="assets/zeno-logo.svg" alt="ZENO" />ZENO</a>
+    <nav class="nav-links">
+      <a class="navlink" href="#how">How it works</a>
+      <a class="navlink" href="#proof">What you get</a>
+      <a class="navlink" href="#faq">FAQ</a>
+      <a class="navlink" href="https://app.deepzeno.ai">Log in</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light or dark theme" title="Toggle light / dark">
+        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.8A8.2 8.2 0 1 1 9.2 3.5a6.4 6.4 0 0 0 11.3 11.3z"/></svg>
+      </button>
+      <a class="btn btn-primary" href="https://app.deepzeno.ai">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"><canvas id="cnet"></canvas></div>
+    <div class="wrap">
+      <span class="eyebrow reveal">Insight-first AI</span>
+      <h1 class="reveal">Make your research<br/>and planning more insightful.</h1>
+      <p class="sub reveal">Other AI tools answer one question and forget it. ZENO researches your whole project, remembers every decision you confirm, and keeps the thread as your goal shifts — so your thinking builds instead of starting over.</p>
+      <div class="hero-cta reveal">
+        <a class="btn btn-primary" href="https://app.deepzeno.ai">Start using ZENO <span class="arr">→</span></a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="micro reveal">Now live · start in seconds</div>
+
+      <div class="window reveal">
+        <div class="win-bar">
+          <div class="win-dots"><span></span><span></span><span></span></div>
+          <div class="win-title">project · <b>ai-coding-product-strategy</b></div>
+        </div>
+        <div class="win-body">
+          <svg class="tg" viewBox="0 0 960 404" width="100%" role="img" aria-label="A real decision graph: two premises support a confirmed north-star metric, an open question waits with a candidate answer, and ZENO's watchtower flags a new signal against a watched assumption.">
+            <!-- band: premises -->
+            <text class="band" x="40" y="28">PREMISES — WHAT THIS RESTS ON</text>
+            <g class="tg-n" style="animation-delay:.15s">
+              <rect class="cell hypo" x="40" y="40" width="420" height="54" rx="11"/>
+              <text class="tag amber" x="56" y="60">ASSUMPTION · WATCHED</text>
+              <text class="txt" x="56" y="80">Serious builders are the target users</text>
+              <circle class="radar-dot" cx="443" cy="55" r="3"/>
+              <circle class="radar-ring" cx="443" cy="55" r="8"/>
+            </g>
+            <g class="tg-n" style="animation-delay:.3s">
+              <rect class="cell" x="500" y="40" width="420" height="54" rx="11"/>
+              <text class="tag" x="516" y="60">CONSTRAINT</text>
+              <text class="txt" x="516" y="80">Apps deploy to the platform's cloud</text>
+            </g>
+
+            <!-- band: settled -->
+            <text class="band" x="40" y="138">SETTLED — CONFIRMED TRUTH</text>
+            <g class="tg-n" style="animation-delay:.5s">
+              <rect class="cell truth" x="40" y="150" width="420" height="54" rx="11"/>
+              <text class="tag green" x="56" y="170">TRUTH · CONFIRMED</text>
+              <text class="txt" x="56" y="190">North star: % of apps still iterating at day 30</text>
+            </g>
+            <g class="tg-n" style="animation-delay:.65s">
+              <rect class="cell truth" x="500" y="150" width="420" height="54" rx="11"/>
+              <text class="tag green" x="516" y="170">TRUTH · CONFIRMED</text>
+              <text class="txt" x="516" y="190">The moat is the post-deploy lifecycle</text>
+            </g>
+
+            <!-- dependency edges: premises → settled -->
+            <path class="tg-e dashed" style="animation-delay:1.25s" d="M150 94 L150 141"/>
+            <polygon class="arr tg-n" style="animation-delay:1.25s" points="150,148 146,141 154,141"/>
+            <path class="tg-e solid" pathLength="1" style="animation-delay:1.4s" d="M610 94 L610 116 Q610 122 604 122 L296 122 Q290 122 290 128 L290 141"/>
+            <polygon class="arr tg-n" style="animation-delay:1.55s" points="290,148 286,141 294,141"/>
+            <path class="tg-e solid" pathLength="1" style="animation-delay:1.55s" d="M760 94 L760 141"/>
+            <polygon class="arr tg-n" style="animation-delay:1.7s" points="760,148 756,141 764,141"/>
+            <g class="badge" style="animation-delay:2s"><circle cx="150" cy="126" r="8"/><text x="150" y="129.5" text-anchor="middle">1</text></g>
+            <g class="badge" style="animation-delay:2.1s"><circle cx="290" cy="132" r="8"/><text x="290" y="135.5" text-anchor="middle">2</text></g>
+            <g class="elab" style="animation-delay:1.9s">
+              <rect x="380" y="104" width="164" height="19" rx="5"/>
+              <text x="390" y="117">only if usage stays serious</text>
+            </g>
+
+            <!-- band: open -->
+            <text class="band amber" x="40" y="248">OPEN — NEEDS YOU</text>
+            <g class="tg-n" style="animation-delay:.85s">
+              <rect class="cell open" x="40" y="260" width="560" height="54" rx="11"/>
+              <text class="tag amber" x="56" y="280">OPEN QUESTION</text>
+              <text class="txt" x="56" y="300">Where do acceptance criteria come from?</text>
+            </g>
+            <path class="tg-e" style="animation-delay:1s" d="M58 314 L58 349 L68 349" opacity=".7"/>
+            <g class="tg-n" style="animation-delay:1s">
+              <rect class="cell cand" x="76" y="326" width="484" height="46" rx="11"/>
+              <text class="tag purple" x="92" y="345">CANDIDATE — AWAITING YOU</text>
+              <text class="txt dim" x="92" y="363">Distill criteria from the requirement chat</text>
+            </g>
+
+            <!-- watchtower alert: the agent came back with a new signal -->
+            <g class="tg-n" style="animation-delay:2.9s">
+              <rect class="cell alert" x="620" y="326" width="300" height="64" rx="11"/>
+              <text class="tag amber" x="636" y="346">WATCHTOWER · OVERNIGHT PATROL</text>
+              <text class="txt" x="636" y="364">New signal on this assumption —</text>
+              <text class="txt dim" x="636" y="381">revisit before it hardens?</text>
+            </g>
+            <path class="tg-e amberline" style="animation-delay:3.2s" d="M770 326 L770 242 Q770 236 764 236 L30 236 Q24 236 24 230 L24 73 Q24 67 30 67 L33 67"/>
+            <polygon class="arr amber tg-n" style="animation-delay:3.4s" points="40,67 33,63 33,71"/>
+          </svg>
+        </div>
       </div>
     </div>
+  </section>
 
-    <script>
-      (function () {
-        var DEMOS = {
-          neo4j: {
-            ruleId: "D-1",
-            ruleState: "SETTLED · TECH",
-            ruleText: "Single Supabase Postgres 16 store — zero Neo4j or pgvector.",
-            quote: "Cut Neo4j and pgvector completely. Under 150 nodes fit whole in context.",
-            wireLabel: "PreToolUse Hook",
-            wireMetric: "1.9ms local",
-            surface: "CLAUDE CODE / CURSOR",
-            command: "$ pnpm add neo4j-driver pgvector",
-            verdict: "INTERCEPTED BY D-1",
-            detail: "Confirm override or run /zeno-sync to stage an explicit overturn."
-          },
-          chat: {
-            ruleId: "D-12",
-            ruleState: "RULED OUT · PRODUCT",
-            ruleText: "No built-in multi-turn Web Chat, War Room, or @SecondOpinion.",
-            quote: "Kill built-in Web Chat completely — stay headless where models already live.",
-            wireLabel: "Conflict Check (⌘K)",
-            wireMetric: "Bilingual · 0ms",
-            surface: "ZENO CLI / OMNIBAR",
-            command: '$ zeno check "Add built-in multi-turn Web Chat"',
-            verdict: "CONFLICT · D-12",
-            detail: "Revisit only if >=30% of paid teams request in-app deliberation."
-          },
-          pivot: {
-            ruleId: "D-2",
-            ruleState: "OVERTURNED · V15",
-            ruleText: "Team Flat $29/mo (up to 5 members) + 14-day zero-card trial.",
-            quote: "Never punish a founder for inviting a co-founder — flat $29/mo.",
-            wireLabel: "SessionStart Sync",
-            wireMetric: "ETag 304 · <250ms",
-            surface: "WATERMARK RE-ENTRY",
-            command: "$ claude   # Pulls .zeno/DECISIONS.md",
-            verdict: "UNREAD · YOUR RULE D-2 CHANGED",
-            detail: "Lin overturned $19/seat -> $29 flat. Run `zeno ack` once reviewed."
-          }
-        };
+  <!-- PARTNER / PROGRAMS STRIP -->
+  <div class="partners reveal">
+    <div class="wrap">
+      <div class="plabel">Partners &amp; programs</div>
+      <div class="plogos">
+        <span class="plogo p-nvidia"><img class="on-dark" src="assets/partners/nvidia-inception-white.svg" alt="NVIDIA Inception Program" /><img class="on-light" src="assets/partners/nvidia-inception-onlight.svg" alt="NVIDIA Inception Program" /></span>
+        <span class="plogo p-aws"><img class="on-dark" src="assets/partners/aws-white.png" alt="AWS Partner Network" /><img class="on-light" src="assets/partners/aws-logo.png" alt="AWS Partner Network" /></span>
+        <span class="plogo p-ms"><img class="on-dark" src="assets/partners/microsoft-white.png" alt="Microsoft for Startups" /><img class="on-light" src="assets/partners/microsoft-logo.png" alt="Microsoft for Startups" /></span>
+        <span class="plogo p-google"><img class="on-dark" src="assets/partners/google-white.png" alt="Google for Startups" /><img class="on-light" src="assets/partners/google-logo.png" alt="Google for Startups" /></span>
+      </div>
+    </div>
+  </div>
 
-        var tabs = document.querySelectorAll(".arch-inst-tab[data-demo]");
-        var slip = document.getElementById("inst-slip");
-        var plate = document.getElementById("inst-plate");
+  <!-- FOR strip -->
+  <div class="forstrip reveal">
+    <div class="wrap">
+      <span class="lbl">Built for the questions that change your life</span>
+      <div class="chips">
+        <span class="chip">Where to put your money</span>
+        <span class="chip">A move abroad</span>
+        <span class="chip">A career turn</span>
+        <span class="chip">A big purchase</span>
+        <span class="chip">A business idea</span>
+        <span class="chip">A research topic</span>
+      </div>
+    </div>
+  </div>
 
-        function replayFade(el) {
-          if (!el) return;
-          el.classList.remove("arch-fade");
-          void el.offsetWidth;
-          el.classList.add("arch-fade");
+  <!-- PROBLEM / CONTRAST -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">The problem</span>
+        <h2>The question you end up needing<br/>is never the one you started with.</h2>
+        <p>"How do I get stable returns?" turns into currency risk, turns into moving assets abroad, turns into a second residency, turns into where you'd actually live. One worry branches into a dozen topics — and today's tools lose the thread every time.</p>
+      </div>
+      <div class="compare">
+        <div class="cmp old reveal">
+          <div class="tag">Single-shot tools</div>
+          <h3>Answer, then forget</h3>
+          <svg viewBox="0 0 340 150" aria-hidden="true">
+            <rect class="node-pill" x="16" y="12" width="150" height="30" rx="9"/>
+            <text class="nlab dim" x="32" y="31" font-size="12">chat · monday</text>
+            <path class="edge" d="M60 42 L60 56" stroke-dasharray="3 3"/>
+            <text x="60" y="66" text-anchor="middle" font-size="11" fill="var(--faint)" font-family="var(--mono)">×</text>
+            <rect class="node-pill" x="16" y="72" width="180" height="30" rx="9" opacity=".75"/>
+            <text class="nlab dim" x="32" y="91" font-size="12">chat · wednesday</text>
+            <path class="edge" d="M60 102 L60 116" stroke-dasharray="3 3"/>
+            <text x="60" y="126" text-anchor="middle" font-size="11" fill="var(--faint)" font-family="var(--mono)">×</text>
+            <rect class="node-pill" x="16" y="120" width="150" height="30" rx="9" opacity=".45"/>
+            <text class="nlab dim" x="32" y="139" font-size="12" opacity=".8">chat · friday…</text>
+            <text x="250" y="80" text-anchor="middle" font-size="12" fill="var(--faint)" font-family="var(--mono)">no thread</text>
+          </svg>
+          <p class="cmp-line">Every chat starts from zero — the structure of your inquiry lives only in your head.</p>
+        </div>
+        <div class="cmp zeno reveal">
+          <div class="tag">ZENO</div>
+          <h3>One project that holds the whole journey</h3>
+          <svg viewBox="0 0 340 150" aria-hidden="true">
+            <path class="edge-live" d="M84 42 L84 60 Q84 66 90 66 L150 66"/>
+            <path class="edge-live" d="M84 42 L84 112 Q84 118 90 118 L150 118"/>
+            <path class="edge" d="M262 66 L286 66"/>
+            <rect class="node-truth" x="16" y="12" width="136" height="30" rx="9"/>
+            <text class="nlab" x="32" y="31" font-size="12">first worry</text>
+            <rect x="150" y="52" width="112" height="28" rx="9" fill="var(--green-soft)" stroke="var(--green)"/>
+            <text class="nlab" x="164" y="70" font-size="12">confirmed ✓</text>
+            <rect x="286" y="52" width="38" height="28" rx="9" fill="var(--amber-soft)" stroke="var(--amber)"/>
+            <text x="305" y="70" text-anchor="middle" font-size="12" fill="var(--amber)">?</text>
+            <rect class="node-cand" x="150" y="104" width="130" height="28" rx="9"/>
+            <text class="nlab dim" x="164" y="122" font-size="12">candidate…</text>
+          </svg>
+          <p class="cmp-line">Branches stay connected — what you confirm accumulates as durable, reusable truth.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISION BAND (README pull-quote over generative flow art) -->
+  <section class="vision">
+    <svg class="flow" id="flow" viewBox="0 0 1200 460" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="wrap reveal">
+      <div class="eyebrow" style="justify-content:center;margin-bottom:22px">The unit is the project</div>
+      <p class="vq">The question is what you search.<br/>The project is what you keep.</p>
+      <p class="vs">It catches a vague idea, follows it wherever it turns, and keeps what you confirm — so the thread never breaks, however far the goal moves.</p>
+      <div class="vcred">From the ZENO manifesto</div>
+    </div>
+  </section>
+
+  <!-- PROOF / WHAT YOU GET -->
+  <section id="proof" class="sec-top">
+    <div class="wrap">
+      <div class="sec-head center reveal">
+        <span class="eyebrow">What you get</span>
+        <h2>It researches. It remembers.<br/>It shows you how it all connects.</h2>
+      </div>
+
+      <div class="feature">
+        <div class="ftext reveal">
+          <div class="fnum">01</div>
+          <h3>It does the research</h3>
+          <p>Bring a half-formed idea. ZENO breaks it into the real questions underneath and goes and researches them — no perfect prompt required.</p>
+        </div>
+        <div class="fvis reveal">
+          <svg viewBox="0 0 460 280" aria-hidden="true">
+            <path class="edge-live" d="M86 140 C 170 140, 170 56, 300 56"/>
+            <path class="edge-live" d="M86 140 C 170 140, 170 112, 300 112"/>
+            <path class="edge-live" d="M86 140 C 170 140, 170 168, 300 168"/>
+            <path class="edge-live" d="M86 140 C 170 140, 170 224, 300 224"/>
+            <path class="edge" d="M380 56 C 420 56, 420 90, 446 90"/>
+            <path class="edge" d="M380 224 C 420 224, 420 196, 446 196"/>
+            <circle cx="62" cy="140" r="20" class="node-truth"/>
+            <text class="ntag" x="42" y="178" fill="#9A9AA0">VAGUE</text>
+            <rect class="node-pill" x="300" y="38" width="80" height="36" rx="9"/>
+            <rect class="node-pill" x="300" y="94" width="80" height="36" rx="9"/>
+            <rect class="node-pill" x="300" y="150" width="80" height="36" rx="9"/>
+            <rect class="node-pill" x="300" y="206" width="80" height="36" rx="9"/>
+            <text class="nlab dim" x="316" y="60" font-size="11">topic</text>
+            <text class="nlab dim" x="316" y="116" font-size="11">topic</text>
+            <text class="nlab dim" x="316" y="172" font-size="11">topic</text>
+            <text class="nlab dim" x="316" y="228" font-size="11">topic</text>
+            <circle cx="446" cy="90" r="5" class="node-idea"/>
+            <circle cx="446" cy="196" r="5" class="node-idea"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="feature flip">
+        <div class="ftext reveal">
+          <div class="fnum">02</div>
+          <h3>It keeps what you confirm</h3>
+          <p>Every finding waits as a candidate until you confirm it. What you confirm sticks — and follows you into every later session and every AI agent you work with.</p>
+        </div>
+        <div class="fvis reveal">
+          <svg viewBox="0 0 460 280" aria-hidden="true">
+            <rect class="node-idea" x="70" y="40" width="320" height="46" rx="11"/>
+            <text class="ntag" x="88" y="60" fill="#5E5E64">IDEA</text>
+            <text class="nlab dim" x="150" y="68" font-size="12.5">noticed · low-stakes</text>
+            <text x="230" y="112" text-anchor="middle" font-size="16" fill="#5E5E64">↓</text>
+            <rect class="node-cand" x="95" y="122" width="270" height="46" rx="11"/>
+            <text class="ntag" x="113" y="142" fill="#9A9AA0">CANDIDATE</text>
+            <text class="nlab dim" x="205" y="150" font-size="12.5">awaiting you</text>
+            <text x="230" y="194" text-anchor="middle" font-size="16" fill="#5E5E64">↓</text>
+            <rect class="node-truth" x="120" y="204" width="220" height="46" rx="11"/>
+            <text class="ntag" x="138" y="224" fill="currentColor">TRUTH</text>
+            <text class="nlab" x="220" y="232" font-size="12.5">confirmed · durable</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div class="ftext reveal">
+          <div class="fnum">03</div>
+          <h3>You see how it connects</h3>
+          <p>Everything you've decided sits in one graph you can actually read. Trace any branch back to the question that started it — even after the goal has turned.</p>
+        </div>
+        <div class="fvis reveal">
+          <svg viewBox="0 0 460 280" aria-hidden="true">
+            <path class="edge-live" d="M96 92 C 180 92, 170 150, 250 150"/>
+            <path class="edge-live" d="M96 92 C 200 92, 220 70, 340 70"/>
+            <path class="edge" d="M250 150 C 320 150, 320 210, 372 210"/>
+            <path class="edge" d="M96 92 C 130 92, 130 206, 168 206"/>
+            <path class="edge" d="M340 70 C 380 70, 392 118, 410 130"/>
+            <circle cx="84" cy="92" r="16" class="node-truth"/>
+            <circle cx="340" cy="70" r="13" class="node-cand"/>
+            <circle cx="250" cy="150" r="16" class="node-truth"/>
+            <circle cx="372" cy="210" r="11" class="node-idea"/>
+            <circle cx="168" cy="206" r="10" class="node-idea"/>
+            <circle cx="416" cy="132" r="6" class="node-idea"/>
+            <text class="ntag" x="58" y="130" fill="currentColor">truth</text>
+            <text class="ntag" x="316" y="50" fill="#9A9AA0">candidate</text>
+            <text class="ntag" x="150" y="238" fill="#5E5E64">open q.</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="sec-top">
+    <div class="wrap">
+      <div class="sec-head center reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>Start vague. End grounded.</h2>
+        <p>One loop you stay in for the life of the project — start fuzzy, investigate, confirm, and inherit it forever.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><div class="si">01</div><h4>Start a project</h4><p>Bring a vague idea. No well-formed question required.</p></div>
+        <div class="step reveal"><div class="si">02</div><h4>Investigate</h4><p>ZENO breaks it into topics and digs into the open questions.</p></div>
+        <div class="step reveal"><div class="si">03</div><h4>Confirm</h4><p>Promote only what you decide is true. Truth is read-only after.</p></div>
+        <div class="step reveal"><div class="si">04</div><h4>Inherit</h4><p>Every future session starts already knowing what you've decided.</p></div>
+        <div class="step reveal"><div class="si">05</div><h4>Re-check</h4><p>Watchtower re-verifies assumptions that depend on a moving world.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFITS -->
+  <section class="sec-top">
+    <div class="wrap">
+      <div class="sec-head center reveal">
+        <span class="eyebrow">Why it's different</span>
+        <h2>Built around the project,<br/>not the chat.</h2>
+      </div>
+      <div class="bgrid">
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg></div><h4>A project, not a question</h4><p>Every topic and finding lives in one place.</p></div>
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><h4>Confirmed before it's truth</h4><p>Nothing becomes truth until you confirm it.</p></div>
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="9" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8 7l8 1M8 8l1 8"/></svg></div><h4>A graph you can read</h4><p>Every branch traces back to its question.</p></div>
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M4 7h16M4 7v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7"/></svg></div><h4>Context that inherits</h4><p>New sessions start knowing what you decided.</p></div>
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg></div><h4>Re-research on a schedule</h4><p>Watchtower re-checks assumptions as the world moves.</p></div>
+        <div class="bcard reveal"><div class="ic"><svg viewBox="0 0 24 24"><path d="m8 16-4-4 4-4M16 8l4 4-4 4M14 5l-4 14"/></svg></div><h4>Feeds coding agents</h4><p>Confirmed truth feeds Claude Code &amp; Cursor via MCP.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT ZENO IS NOT -->
+  <section class="sec-top">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Plainly</span>
+        <h2>What ZENO is not.</h2>
+        <p>It's a narrow tool on purpose. Knowing what it refuses to be is the fastest way to know if it's for you.</p>
+      </div>
+      <div class="notgrid">
+        <div class="notitem reveal"><span class="x">×</span><div><b>Not a single-question research tool.</b> Perplexity and plain chat answer one question and drop the rest. ZENO holds the whole project.</div></div>
+        <div class="notitem reveal"><span class="x">×</span><div><b>Not a chat-history wrapper</b> with "memory" branding. Truth is what you explicitly confirm — not whatever's left in the window.</div></div>
+        <div class="notitem reveal"><span class="x">×</span><div><b>Not a task manager.</b> ZENO helps you think a decision through; it doesn't run your to-dos or execute anything.</div></div>
+        <div class="notitem reveal"><span class="x">×</span><div><b>Not a coding-agent competitor.</b> It can feed them context, but that's a downstream path — not why ZENO exists.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="sec-top">
+    <div class="wrap" style="max-width:840px">
+      <div class="sec-head reveal">
+        <span class="eyebrow">FAQ</span>
+        <h2>Questions, answered.</h2>
+      </div>
+      <div class="faq reveal">
+        <details><summary>Who is ZENO for? <span class="plus"></span></summary><div class="faq-a">Anyone running a real, evolving inquiry that's important enough to research properly and open-ended enough to change shape as you learn — money, a move abroad, a career turn, a big purchase, a business idea, a research question. It rewards people who want to think rigorously, not just get a quick answer.</div></details>
+        <details><summary>How is this different from Perplexity or ChatGPT? <span class="plus"></span></summary><div class="faq-a">Those answer one question at a time and forget the rest. ZENO is built around the <em>project</em> — a living structure of topics, findings, and confirmed judgment that persists across sessions and holds together even when your goal turns 180°.</div></details>
+        <details><summary>Does it decide things for me? <span class="plus"></span></summary><div class="faq-a">No. ZENO researches, structures, and surfaces the assumptions worth a second look — you decide what's true. Nothing becomes project truth without your explicit confirmation. Its autonomy is read-only.</div></details>
+        <details><summary>What happens when my goal changes? <span class="plus"></span></summary><div class="faq-a">That's the point. The project catches a vague idea and follows it wherever it turns. Earlier branches stay connected, and what you've confirmed keeps accumulating — so you never re-derive it and the thread never breaks.</div></details>
+        <details><summary>I'm a developer — can it feed my coding agents? <span class="plus"></span></summary><div class="faq-a">Yes. The same confirmed project truth is exposed to Claude Code, Cursor, or Codex via MCP, candidate-first: agents propose, you confirm. But that's a secondary, downstream path — ZENO is a research workspace first.</div></details>
+        <details><summary>Is it available now? <span class="plus"></span></summary><div class="faq-a">Yes — ZENO is live. Create a project and start in a few seconds; it's free to try.</div></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section id="waitlist" class="final">
+    <div class="wrap">
+      <div class="final-card reveal">
+        <canvas id="cnet2"></canvas>
+        <div class="inner">
+          <span class="eyebrow" style="justify-content:center">Get started</span>
+          <h2 style="margin-top:18px">Make your next big decision<br/>an insightful one.</h2>
+          <p>Start your first project in seconds. It's free to try.</p>
+          <div class="hero-cta" style="justify-content:center;margin-top:32px">
+            <a class="btn btn-primary" href="https://app.deepzeno.ai">Start using ZENO <span class="arr">→</span></a>
+            <a class="btn btn-ghost" href="#how">See how it works</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="#top"><img src="assets/zeno-logo.svg" alt="ZENO" />ZENO</a>
+    <span>© 2026 ZENO · Insight-first AI for long-cycle projects.</span>
+    <span class="lang">EN · 中文 · FR</span>
+  </div>
+</footer>
+
+<div class="grain"></div>
+
+<script>
+  // scroll reveal
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // generative node constellation (monochrome) — used for hero + CTA
+  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  function readNet(){ return 'rgb(' + (getComputedStyle(root).getPropertyValue('--net-rgb').trim() || '236,229,222') + ')'; }
+  let NET = readNet();
+  function makeNet(canvas, opts){
+    if(!canvas) return;
+    opts = opts || {};
+    const ctx = canvas.getContext('2d');
+    const DPR = Math.min(2, window.devicePixelRatio || 1);
+    let W=0,H=0,P=[],raf=null;
+    const LINK = opts.link || 130;
+    const ALPHA = opts.alpha || 0.13;
+    function size(){
+      const host = canvas.parentElement;
+      const r = host.getBoundingClientRect();
+      W = r.width; H = r.height || 1;
+      canvas.width = W*DPR; canvas.height = H*DPR;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    function seed(){
+      const density = opts.density || 17;
+      const n = Math.max(20, Math.min(72, Math.round((W*H)/(density*1100))));
+      P = [];
+      for(let i=0;i<n;i++) P.push({x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-.5)*0.15, vy:(Math.random()-.5)*0.15, r:Math.random()*1.5+0.5});
+    }
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of P){ p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; }
+      for(let i=0;i<P.length;i++){
+        for(let j=i+1;j<P.length;j++){
+          const a=P[i], b=P[j], dx=a.x-b.x, dy=a.y-b.y, d=Math.hypot(dx,dy);
+          if(d<LINK){ ctx.globalAlpha=(1-d/LINK)*ALPHA; ctx.strokeStyle=NET; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
         }
+      }
+      for(const p of P){ ctx.globalAlpha=0.55; ctx.fillStyle=NET; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha=1;
+      if(!REDUCE) raf=requestAnimationFrame(draw);
+    }
+    function boot(){ size(); seed(); if(raf)cancelAnimationFrame(raf); draw(); }
+    boot();
+    let t; window.addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(boot,200); });
+  }
+  makeNet(document.getElementById('cnet'),  {density:15, link:135, alpha:0.14});
+  makeNet(document.getElementById('cnet2'), {density:26, link:120, alpha:0.12});
 
-        tabs.forEach(function (tab) {
-          tab.addEventListener("click", function () {
-            var key = tab.getAttribute("data-demo");
-            var d = key && DEMOS[key];
-            if (!d) return;
+  // generative flow-line field for the vision band
+  (function(){
+    const flow = document.getElementById('flow'); if(!flow) return;
+    const W=1200, H=460, lines=30; let s='';
+    for(let i=0;i<lines;i++){
+      const y=H*(i+0.5)/lines;
+      const amp=14+Math.sin(i*0.55)*20+Math.cos(i*0.21)*8;
+      const seg=10; let d='M0 '+y.toFixed(1);
+      for(let k=1;k<=seg;k++){
+        const x=W*k/seg, cx=W*(k-0.5)/seg;
+        const cy=y+Math.sin((k-0.5)*1.25+i*0.6)*amp;
+        const yy=y+Math.sin(k*1.25+i*0.6)*amp;
+        d+=' Q '+cx.toFixed(1)+' '+cy.toFixed(1)+' '+x.toFixed(1)+' '+yy.toFixed(1);
+      }
+      const op=(0.04+((i%6))*0.011).toFixed(3);
+      s+='<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1" opacity="'+op+'"/>';
+    }
+    flow.innerHTML=s;
+  })();
 
-            tabs.forEach(function (t) {
-              var active = t === tab;
-              t.classList.toggle("is-active", active);
-              t.setAttribute("aria-selected", active ? "true" : "false");
-            });
+  // theme toggle
+  (function(){
+    const btn = document.getElementById('theme-toggle');
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try{ localStorage.setItem('zeno-theme', next); }catch(e){}
+      NET = readNet();
+    });
+  })();
 
-            document.getElementById("inst-slip-id").textContent = d.ruleId + " · " + d.ruleState;
-            document.getElementById("inst-slip-title").textContent = d.ruleText;
-            document.getElementById("inst-slip-quote").textContent = "“" + d.quote + "”";
-            document.getElementById("inst-wire-label").textContent = d.wireLabel;
-            document.getElementById("inst-wire-metric").textContent = "· " + d.wireMetric;
-            document.getElementById("inst-plate-surface").textContent = d.surface;
-            document.getElementById("inst-plate-status").textContent = d.verdict;
-            document.getElementById("inst-plate-cmd").textContent = d.command;
-            document.getElementById("inst-plate-detail").textContent = d.detail;
-
-            replayFade(slip);
-            replayFade(plate);
-          });
-        });
-
-        var copyBtn = document.getElementById("copy-cli-btn");
-        var iconCopy = document.getElementById("icon-copy");
-        var iconCheck = document.getElementById("icon-check");
-        var copyTimer = null;
-
-        if (copyBtn) {
-          copyBtn.addEventListener("click", function () {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText("npx @zeno/init --slug zeno-demo").catch(function () {});
-            }
-            if (iconCopy) iconCopy.style.display = "none";
-            if (iconCheck) iconCheck.style.display = "inline";
-            if (copyTimer) clearTimeout(copyTimer);
-            copyTimer = setTimeout(function () {
-              if (iconCopy) iconCopy.style.display = "inline";
-              if (iconCheck) iconCheck.style.display = "none";
-            }, 1800);
-          });
-        }
-      })();
-    </script>
-  </body>
+  // waitlist → Formspree.  STEP: replace YOUR_FORM_ID with your real Formspree form id
+  // (create a free form at https://formspree.io → it gives you https://formspree.io/f/abcdwxyz).
+  const FORMSPREE_ENDPOINT = "https://formspree.io/f/xykqwqvk";
+  const f=document.getElementById('wl'), ok=document.getElementById('wl-ok');
+  const btn=f&&f.querySelector('button');
+  if(f) f.addEventListener('submit', async (ev)=>{
+    ev.preventDefault();
+    const email=f.querySelector('input[type=email]').value.trim();
+    if(!email) return;
+    // Not configured yet → still demo the success state locally.
+    if(FORMSPREE_ENDPOINT.includes('YOUR_FORM_ID')){
+      f.style.display='none'; ok.style.display='block';
+      console.warn('Formspree not configured yet — set FORMSPREE_ENDPOINT. Captured (demo only):', email);
+      return;
+    }
+    btn.disabled=true; const label=btn.textContent; btn.textContent='Sending…';
+    try{
+      const res=await fetch(FORMSPREE_ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({email})
+      });
+      if(res.ok){ f.style.display='none'; ok.style.display='block'; }
+      else { btn.disabled=false; btn.textContent=label; alert('Something went wrong — please try again.'); }
+    }catch(_){ btn.disabled=false; btn.textContent=label; alert('Network error — please try again.'); }
+  });
+</script>
+</body>
 </html>

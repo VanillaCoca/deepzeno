@@ -28,9 +28,6 @@ next-env.d.ts
 tsconfig.tsbuildinfo
 .superpowers/
 .env*
-!.env.example
-dist/
-.zeno/
 
 # Scratch trash folder. The remote agent sandbox cannot delete files on this
 # machine, so anything it wants gone gets moved here for you to delete by hand.

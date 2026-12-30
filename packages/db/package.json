@@ -1,6 +1,0 @@
-{
-  "name": "@zeno/db",
-  "version": "2.0.0",
-  "private": true,
-  "description": "Zeno v2.0 PostgreSQL 16 / Supabase schema, RLS policies, and atomic PL/pgSQL RPCs"
-}
