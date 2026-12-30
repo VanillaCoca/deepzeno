@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: "Iowan Old Style", "New York", "Palatino Linotype", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --color-paper: #FAF9F5;
+  --color-paper-subtle: #F3F0E8;
+  --color-paper-hover: #F7F4EC;
+  --color-card: #FFFFFF;
+  --color-hairline: #E6E2D8;
+  --color-hairline-strong: #D5CFC2;
+
+  --color-ink: #181715;
+  --color-ink-secondary: #57534E;
+  --color-ink-muted: #8A857C;
+
+  /* 3 Unmistakable Semantic Accents */
+  --color-open-ink: #C26A0A;
+  --color-open-tint: #FFF8EB;
+  --color-open-border: #F2D8B3;
+
+  --color-decided-ink: #146C43;
+  --color-decided-tint: #F2FAF5;
+  --color-decided-border: #C5E5D2;
+
+  --color-killed-ink: #B42318;
+  --color-killed-tint: #FEF4F2;
+  --color-killed-border: #F5C7C2;
+
+  /* Dark Editorial Ink for Live DECISIONS.md Pane */
+  --color-code-bg: #1A1917;
+  --color-code-header: #22201D;
+  --color-code-border: #2E2C28;
+  --color-code-ink: #F2EFE7;
+  --color-code-muted: #9D978C;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #181715;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes mdLineFlash {
+  0% {
+    background-color: rgba(243, 179, 84, 0.34);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.md-line-flash {
+  animation: mdLineFlash 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardPulsePaper {
+  0% {
+    box-shadow: 0 0 0 2px rgba(194, 106, 10, 0.32);
+    background-color: #FFFBF2;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 106, 10, 0);
+    background-color: #FFFFFF;
+  }
+}
+
+.card-live-flash {
+  animation: cardPulsePaper 1.4s ease-out forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-drawer-in {
+  animation: slideInRight 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fadeUpSoft {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-toast-in {
+  animation: fadeUpSoft 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

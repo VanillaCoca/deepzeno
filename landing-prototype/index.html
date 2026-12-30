@@ -1,0 +1,1970 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zeno — Stop re-debating what your team already decided</title>
+  <meta name="description" content="A live 1-page team decision board with three plain states — Deciding, Decided, Not Doing — synced directly to Claude Code and Cursor via live DECISIONS.md and MCP.">
+  <meta name="theme-color" content="#FAF9F5">
+  <link rel="canonical" href="https://deepzeno.ai">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://deepzeno.ai">
+  <meta property="og:title" content="Zeno — Stop re-debating what your team already decided">
+  <meta property="og:description" content="Three plain states: Deciding, Decided, Not Doing. Share an invite link for live team consensus, and sync straight to Claude Code & Cursor via DECISIONS.md + MCP.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Zeno — Live Team Decision Board">
+  <meta name="twitter:description" content="Stop re-debating what your team already decided. Live team board + DECISIONS.md + MCP for Claude Code & Cursor.">
+  <style>
+    :root {
+      --bg: #FAF9F5;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F1EA;
+      --surface-hover: #F7F5EE;
+      --border: #E6E2D8;
+      --border-strong: #D5CFC2;
+      --ink: #181715;
+      --ink-secondary: #5A554E;
+      --ink-muted: #888278;
+
+      /* 3 Unmistakable Semantic Accents (1:1 with Zeno Web App) */
+      --open-ink: #C26A0A;
+      --open-bg: #FFF8EB;
+      --open-border: #F0D2A2;
+
+      --decided-ink: #146C43;
+      --decided-bg: #F2FAF5;
+      --decided-border: #BFE2CE;
+
+      --killed-ink: #B42318;
+      --killed-bg: #FEF4F2;
+      --killed-border: #F3C6C2;
+
+      /* Dark Editorial Ink for Machine-Readable DECISIONS.md Pane */
+      --code-bg: #1A1917;
+      --code-header: #22201D;
+      --code-border: #2D2B27;
+      --code-ink: #F2EFE7;
+      --code-muted: #9D978C;
+      --code-open: #F3B354;
+      --code-decided: #5ED09A;
+      --code-killed: #F17E75;
+
+      /* Zero-CDN Editorial Typography Stacks (instant load worldwide & in China) */
+      --font-serif: 'Iowan Old Style', 'New York', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-soft: 0 1px 2px rgba(24, 23, 21, 0.04), 0 10px 28px -14px rgba(24, 23, 21, 0.1);
+      --shadow-input: 0 1px 2px rgba(24, 23, 21, 0.04), 0 4px 12px -6px rgba(24, 23, 21, 0.07);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Top Navigation ────────────────────────────────────────────── */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 56px;
+      background: rgba(250, 249, 245, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--ink);
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.08);
+    }
+
+    .nav-link {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      transition: color 140ms ease, background 140ms ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 6px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      border-color: var(--ink-muted);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--bg);
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 7px;
+      padding: 6px 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .btn-primary:hover {
+      background: #2C2A27;
+    }
+
+    .btn-primary:active,
+    .btn-ghost:active {
+      transform: translateY(1px);
+    }
+
+    /* ── Hero + Inline 1-Step Board Launcher ───────────────────────── */
+    .hero {
+      padding: 34px 0 22px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.95rem, 3.6vw, 3rem);
+      font-weight: 600;
+      line-height: 1.09;
+      letter-spacing: -0.026em;
+      color: var(--ink);
+      max-width: 780px;
+      text-wrap: balance;
+    }
+
+    .hero-sub {
+      margin: 12px 0 0;
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 720px;
+    }
+
+    .hero-sub code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .state-word {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .state-word--open { color: var(--open-ink); }
+    .state-word--decided { color: var(--decided-ink); }
+    .state-word--killed { color: var(--killed-ink); }
+
+    .launcher-row {
+      margin-top: 20px;
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .launcher-form {
+      flex: 1 1 520px;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--shadow-input);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .launcher-form:focus-within {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(24, 23, 21, 0.08);
+    }
+
+    .launcher-field {
+      flex: 1.35 1 0;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .launcher-field--creator {
+      flex: 0.85 1 0;
+    }
+
+    .launcher-field::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .launcher-field:focus-visible {
+      outline: none;
+    }
+
+    .launcher-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .launcher-submit {
+      flex-shrink: 0;
+      border: 0;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .launcher-submit:hover {
+      background: #2C2A27;
+    }
+
+    .launcher-submit:active {
+      transform: translateY(1px);
+    }
+
+    .btn-demo-hero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-input);
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-demo-hero:hover {
+      background: var(--surface-hover);
+      border-color: var(--ink-muted);
+    }
+
+    /* ── Live Interactive Split Sandbox ────────────────────────────── */
+    .sandbox-wrap {
+      padding: 4px 0 32px;
+    }
+
+    .workbench {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .workbench-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .workbench-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .workbench-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .workbench-counts {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+
+    .count-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot--open { background: var(--open-ink); }
+    .dot--decided { background: var(--decided-ink); }
+    .dot--killed { background: var(--killed-ink); }
+
+    .workbench-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .workbench-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .btn-reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px 9px;
+      cursor: pointer;
+      transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .btn-reset:hover {
+      color: var(--ink);
+      border-color: var(--ink-muted);
+      background: var(--surface-hover);
+    }
+
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: stretch;
+    }
+
+    /* Left Pane: Team Board */
+    .pane-board {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .pane-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pane-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .avatars {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .avatar {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    #board-zones {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .zone {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zone-badge--open {
+      color: var(--open-ink);
+      background: var(--open-bg);
+      border: 1px solid var(--open-border);
+    }
+
+    .zone-badge--decided {
+      color: var(--decided-ink);
+      background: var(--decided-bg);
+      border: 1px solid var(--decided-border);
+    }
+
+    .zone-badge--killed {
+      color: var(--killed-ink);
+      background: var(--killed-bg);
+      border: 1px solid var(--killed-border);
+    }
+
+    .zone-empty {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .card {
+      border-radius: 8px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: background 180ms ease, border-color 180ms ease, transform 160ms ease;
+    }
+
+    .card--open {
+      background: var(--open-bg);
+      border-color: var(--open-border);
+    }
+
+    .card--decided {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .card--decided:hover {
+      border-color: var(--decided-border);
+      background: #FCFDFC;
+    }
+
+    .card--killed {
+      background: var(--killed-bg);
+      border-color: var(--killed-border);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .card-seq {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 24px;
+      flex-shrink: 0;
+    }
+
+    .card--open .card-seq { color: var(--open-ink); }
+    .card--decided .card-seq { color: var(--decided-ink); }
+    .card--killed .card-seq { color: var(--killed-ink); }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.89rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink);
+      flex: 1 1 auto;
+    }
+
+    .card-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cat-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: rgba(24, 23, 21, 0.05);
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .ruled-stamp {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--killed-ink);
+      border: 1px solid var(--killed-border);
+      background: var(--surface);
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .card-why {
+      margin: 4px 0 0 32px;
+      font-size: 0.8rem;
+      line-height: 1.42;
+      color: var(--ink-secondary);
+    }
+
+    .revisit-pill {
+      margin: 7px 0 0 32px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      color: #8E1B12;
+      background: var(--surface);
+      border: 1px solid var(--killed-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .revisit-label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--killed-ink);
+      white-space: nowrap;
+    }
+
+    .card-footer {
+      margin: 9px 0 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stances {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .stance-pill {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    .stance-pill--agreed {
+      color: var(--decided-ink);
+      border-color: var(--decided-border);
+      background: var(--decided-bg);
+      font-weight: 500;
+    }
+
+    .card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 27px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 130ms ease, border-color 130ms ease, color 130ms ease, transform 100ms ease;
+    }
+
+    .act-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--ink-muted);
+    }
+
+    .act-btn:active {
+      transform: scale(0.98);
+    }
+
+    .act-btn--agree[aria-pressed="true"] {
+      background: var(--decided-ink);
+      border-color: var(--decided-ink);
+      color: #FFFFFF;
+    }
+
+    .act-btn--decide {
+      color: var(--decided-ink);
+      background: var(--decided-bg);
+      border-color: var(--decided-border);
+    }
+
+    .act-btn--decide:hover {
+      background: #E4F5EB;
+      border-color: var(--decided-ink);
+    }
+
+    .act-btn--kill {
+      color: var(--killed-ink);
+      background: var(--killed-bg);
+      border-color: var(--killed-border);
+    }
+
+    .act-btn--kill:hover {
+      background: #FCE7E4;
+      border-color: var(--killed-ink);
+    }
+
+    .act-btn--subtle {
+      min-height: 24px;
+      padding: 2px 7px;
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .act-btn--subtle:hover {
+      color: var(--ink);
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    /* Right Pane: Live DECISIONS.md */
+    .pane-md {
+      display: flex;
+      flex-direction: column;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      min-width: 0;
+    }
+
+    .md-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--code-header);
+      border-bottom: 1px solid var(--code-border);
+    }
+
+    .md-file {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .md-filename {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--code-ink);
+    }
+
+    .md-rev {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--code-muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--code-border);
+      padding: 1px 6px;
+      border-radius: 999px;
+      transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+    }
+
+    .md-rev.is-synced {
+      color: var(--code-open);
+      border-color: rgba(243, 179, 84, 0.45);
+      background: rgba(243, 179, 84, 0.12);
+    }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--code-ink);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-copy:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-copy:focus-visible {
+      outline: 2px solid var(--code-open);
+      outline-offset: 2px;
+    }
+
+    .btn-copy.is-copied {
+      color: var(--code-decided);
+      border-color: rgba(94, 208, 154, 0.5);
+      background: rgba(94, 208, 154, 0.12);
+    }
+
+    .md-body {
+      flex: 1 1 auto;
+      padding: 14px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.58;
+      overflow-x: auto;
+    }
+
+    .md-line {
+      display: block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .md-line--blank {
+      height: 0.65em;
+    }
+
+    .md-line--h1 {
+      color: #FAF9F5;
+      font-weight: 700;
+    }
+
+    .md-line--quote {
+      color: var(--code-muted);
+    }
+
+    .md-line--h-decided {
+      color: var(--code-decided);
+      font-weight: 700;
+    }
+
+    .md-line--h-open {
+      color: var(--code-open);
+      font-weight: 700;
+    }
+
+    .md-line--h-killed {
+      color: var(--code-killed);
+      font-weight: 700;
+    }
+
+    .md-line--detail {
+      color: #C4BEB3;
+    }
+
+    .md-line--tripwire {
+      color: #F4A39C;
+    }
+
+    .md-line--empty {
+      color: var(--code-muted);
+      font-style: italic;
+    }
+
+    .md-line--changed {
+      animation: mdFlash 950ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes mdFlash {
+      0% { background: rgba(243, 179, 84, 0.3); }
+      100% { background: transparent; }
+    }
+
+    .md-footer {
+      padding: 9px 14px;
+      border-top: 1px solid var(--code-border);
+      background: var(--code-header);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--code-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .md-footer code {
+      color: #DDD7CB;
+    }
+
+    /* ── Compact 3-Step Strip ──────────────────────────────────────── */
+    .steps {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 28px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .step-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    /* ── Single-Line Minimal Footer ────────────────────────────────── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 0 26px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--ink-secondary);
+      transition: color 140ms ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* ── Responsive Breakpoints (1440px → 390px mobile) ────────────── */
+    @media (max-width: 920px) {
+      .workbench-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .pane-board {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .steps-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+      }
+
+      .workbench-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .nav-link--github {
+        display: none;
+      }
+
+      .nav-actions {
+        gap: 6px;
+      }
+
+      .btn-ghost,
+      .btn-primary {
+        padding: 6px 9px;
+        font-size: 0.8rem;
+      }
+
+      .hero {
+        padding: 24px 0 18px;
+      }
+
+      .launcher-form {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 6px;
+        gap: 4px;
+      }
+
+      .launcher-divider {
+        width: 100%;
+        height: 1px;
+      }
+
+      .launcher-field {
+        padding: 9px 10px;
+      }
+
+      .launcher-submit,
+      .btn-demo-hero {
+        width: 100%;
+      }
+
+      .pane-board {
+        padding: 13px;
+      }
+
+      .card-why,
+      .revisit-pill,
+      .card-footer {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      .brand {
+        gap: 6px;
+        font-size: 0.94rem;
+      }
+
+      .brand-mark {
+        width: 22px;
+        height: 22px;
+      }
+
+      .nav-inner {
+        gap: 6px;
+      }
+
+      .nav-actions {
+        gap: 5px;
+      }
+
+      .lang-btn {
+        font-size: 0.72rem;
+        padding: 4px 6px;
+      }
+
+      .btn-ghost,
+      .btn-primary {
+        padding: 5px 7px;
+        font-size: 0.73rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <!-- Minimal Sticky Top Nav -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Zeno home">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#181715"/>
+          <path d="M8 8.5H24V11.2L12.6 20.8H24V23.5H8V20.8L19.4 11.2H8V8.5Z" fill="#FAF9F5"/>
+        </svg>
+        <span>Zeno</span>
+      </a>
+
+      <nav class="nav-actions" aria-label="Primary navigation">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" id="lang-en" class="lang-btn" aria-pressed="true">EN</button>
+          <button type="button" id="lang-zh" class="lang-btn" aria-pressed="false">中文</button>
+        </div>
+        <a class="nav-link nav-link--github" href="https://github.com/VanillaCoca/deepzeno" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn-ghost" id="nav-demo" href="https://app.deepzeno.ai/demo">Try Live Demo</a>
+        <a class="btn-primary" id="nav-create" href="https://app.deepzeno.ai/new">+ Create Board</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero + Real Working 1-Step Board Launcher -->
+    <section class="hero">
+      <div class="container">
+        <h1 class="hero-title" id="hero-title">Stop re-debating what your team already decided.</h1>
+        <p class="hero-sub" id="hero-sub">
+          Three plain states — <span class="state-word state-word--open">Deciding</span> · <span class="state-word state-word--decided">Decided</span> · <span class="state-word state-word--killed">Not Doing</span>. Share an invite link for live team consensus, and sync straight to Claude Code &amp; Cursor via live <code>DECISIONS.md</code> and MCP.
+        </p>
+
+        <div class="launcher-row">
+          <form class="launcher-form" id="create-board-form" action="https://app.deepzeno.ai/new" method="GET">
+            <input
+              type="text"
+              name="name"
+              id="board-name-input"
+              class="launcher-field"
+              placeholder="Project name (e.g. Q3 Launch)"
+              aria-label="Project name"
+              maxlength="80"
+              required
+            >
+            <span class="launcher-divider" aria-hidden="true"></span>
+            <input
+              type="text"
+              name="creator"
+              id="creator-name-input"
+              class="launcher-field launcher-field--creator"
+              placeholder="Your name"
+              aria-label="Your name"
+              maxlength="40"
+            >
+            <button type="submit" id="create-board-submit" class="launcher-submit">Create Live Board →</button>
+          </form>
+
+          <a class="btn-demo-hero" id="hero-demo-btn" href="https://app.deepzeno.ai/demo">Open Live Demo →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Split Sandbox -->
+    <section class="sandbox-wrap" aria-label="Interactive Decision Board Sandbox">
+      <div class="container">
+        <div class="workbench">
+          <div class="workbench-bar">
+            <div class="workbench-identity">
+              <span class="workbench-name" id="wb-name">Northstar · Launch Plan</span>
+              <span class="workbench-counts" id="wb-counts"></span>
+            </div>
+            <div class="workbench-controls">
+              <span class="workbench-hint" id="wb-hint">Click any vote or action — watch DECISIONS.md update live</span>
+              <button type="button" id="sandbox-reset" class="btn-reset">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="workbench-grid">
+            <!-- Left Pane: Interactive Team Board -->
+            <div class="pane-board">
+              <div class="pane-label-row">
+                <span class="pane-label" id="pane-board-label">Team Board — try clicking!</span>
+                <span class="avatars" id="pane-avatars" aria-label="Teammates">
+                  <span class="avatar" title="Lin">L</span>
+                  <span class="avatar" title="Chen">C</span>
+                  <span class="avatar" title="Maya">M</span>
+                </span>
+              </div>
+              <div id="board-zones"></div>
+            </div>
+
+            <!-- Right Pane: Live DECISIONS.md -->
+            <div class="pane-md">
+              <div class="md-header">
+                <div class="md-file">
+                  <span class="md-filename" id="pane-md-label">DECISIONS.md — Claude &amp; Cursor</span>
+                  <span class="md-rev" id="md-rev">v1 · Live</span>
+                </div>
+                <button type="button" id="copy-md-btn" class="btn-copy">Copy DECISIONS.md</button>
+              </div>
+              <div class="md-body" id="md-output" role="region" aria-live="polite" aria-label="Live DECISIONS.md output"></div>
+              <div class="md-footer" id="md-footer">
+                <span>Live URL: <code>/api/boards/demo/decisions.md</code></span>
+                <span>MCP: <code>/api/mcp/demo</code></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact 3-Step Strip -->
+    <section class="steps" aria-label="How Zeno works">
+      <div class="container">
+        <div class="steps-grid">
+          <article class="step">
+            <span class="step-num">01</span>
+            <h2 class="step-title" id="step-1-title">Write in 2 seconds</h2>
+            <p class="step-desc" id="step-1-desc">Drop one line — or paste raw Slack/WeChat notes — into Deciding, Decided, or Not Doing. Live conflict radar warns if it clashes with an existing rule.</p>
+          </article>
+          <article class="step">
+            <span class="step-num">02</span>
+            <h2 class="step-title" id="step-2-title">Align by invite link</h2>
+            <p class="step-desc" id="step-2-desc">Share one link with your 2–5 person team. Vote, lock decisions, and attach a revisit tripwire to ruled-out ideas — synced live with zero login friction.</p>
+          </article>
+          <article class="step">
+            <span class="step-num">03</span>
+            <h2 class="step-title" id="step-3-title">Sync to Claude Code &amp; Cursor</h2>
+            <p class="step-desc" id="step-3-desc">Every board exposes a clean 3-section DECISIONS.md URL and a 2-tool MCP endpoint so AI coding agents stop re-building what your team already killed.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Single-Line Minimal Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span id="footer-copy">Zeno · Open Source (AGPL-3.0)</span>
+      <div class="footer-links">
+        <a id="footer-demo" href="https://app.deepzeno.ai/demo">Live Demo</a>
+        <a id="footer-create" href="https://app.deepzeno.ai/new">Create Board</a>
+        <a href="https://github.com/VanillaCoca/deepzeno" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'zeno_lang';
+
+      var COPY = {
+        en: {
+          htmlLang: 'en',
+          pageTitle: 'Zeno — Stop re-debating what your team already decided',
+          pageDesc: 'A live 1-page team decision board with three plain states — Deciding, Decided, Not Doing — synced directly to Claude Code and Cursor via live DECISIONS.md and MCP.',
+          navDemo: 'Try Live Demo',
+          navCreate: '+ Create Board',
+          heroTitle: 'Stop re-debating what your team already decided.',
+          heroSubHtml: 'Three plain states — <span class="state-word state-word--open">Deciding</span> · <span class="state-word state-word--decided">Decided</span> · <span class="state-word state-word--killed">Not Doing</span>. Share an invite link for live team consensus, and sync straight to Claude Code &amp; Cursor via live <code>DECISIONS.md</code> and MCP.',
+          phProject: 'Project name (e.g. Q3 Launch)',
+          phCreator: 'Your name',
+          submitBoard: 'Create Live Board →',
+          heroDemo: 'Open Live Demo →',
+          wbName: 'Northstar · Launch Plan',
+          northStar: 'Ship v1 to 50 beta teams in 4 weeks with zero scope creep.',
+          wbHint: 'Click any vote or action — watch DECISIONS.md update live',
+          reset: '↺ Reset',
+          paneBoard: 'Team Board — try clicking!',
+          paneMd: 'DECISIONS.md — Claude & Cursor',
+          copyMd: 'Copy DECISIONS.md',
+          copiedMd: '✓ Copied',
+          liveTag: 'Live',
+          syncedTag: 'Synced',
+          zoneOpen: 'Deciding',
+          zoneDecided: 'Decided',
+          zoneKilled: 'Not Doing',
+          ruledStamp: 'RULED OUT',
+          revisitLabel: 'Revisit only if:',
+          openEmpty: 'All open items resolved — click Reopen on any card or Reset to replay.',
+          decidedEmpty: 'No locked decisions yet.',
+          killedEmpty: 'Nothing ruled out yet.',
+          btnAgree: '✓ Agree',
+          btnAgreed: '✓ Agreed',
+          btnLock: '→ Lock Decided',
+          btnKill: '× Not Doing',
+          btnReopen: '↺ Reopen',
+          youLabel: 'You',
+          pendingPrefix: '· ',
+          agreedSuffix: 'agreed',
+          mdWhy: 'Why:',
+          mdRevisit: 'Revisit only if:',
+          mdNone: '_None_',
+          mdFooterLeft: 'Live URL: <code>/api/boards/demo/decisions.md</code>',
+          mdFooterRight: 'MCP: <code>/api/mcp/demo</code>',
+          step1Title: 'Write in 2 seconds',
+          step1Desc: 'Drop one line — or paste raw Slack/WeChat notes — into Deciding, Decided, or Not Doing. Live conflict radar warns if it clashes with an existing rule.',
+          step2Title: 'Align by invite link',
+          step2Desc: 'Share one link with your 2–5 person team. Vote, lock decisions, and attach a revisit tripwire to ruled-out ideas — synced live with zero login friction.',
+          step3Title: 'Sync to Claude Code & Cursor',
+          step3Desc: 'Every board exposes a clean 3-section DECISIONS.md URL and a 2-tool MCP endpoint so AI coding agents stop re-building what your team already killed.',
+          footerCopy: 'Zeno · Open Source (AGPL-3.0)',
+          footerDemo: 'Live Demo',
+          footerCreate: 'Create Board',
+          cats: { product: 'Product', tech: 'Tech', gtm: 'GTM' }
+        },
+        zh: {
+          htmlLang: 'zh-CN',
+          pageTitle: 'Zeno — 别再反复推翻团队已经拍板的事',
+          pageDesc: '一页实时团队决策板：讨论中、已拍板、明确不做。发一条链接快速对齐共识，并自动同步给 Claude Code 与 Cursor（实时 DECISIONS.md 与 MCP）。',
+          navDemo: '体验演示',
+          navCreate: '+ 创建看板',
+          heroTitle: '别再反复推翻团队已经拍板的事。',
+          heroSubHtml: '只留三种直白状态：<span class="state-word state-word--open">讨论中</span> · <span class="state-word state-word--decided">已拍板</span> · <span class="state-word state-word--killed">明确不做</span>。一条邀请链接让团队实时达成共识，并直连 Claude Code 与 Cursor（实时 <code>DECISIONS.md</code> + MCP）。',
+          phProject: '项目名称（如：Q3 发布计划）',
+          phCreator: '你的名字',
+          submitBoard: '创建实时看板 →',
+          heroDemo: '打开实时演示 →',
+          wbName: '北极星 · 发布计划',
+          northStar: '4 周内把 v1 交付给 50 个内测团队，严控范围膨胀。',
+          wbHint: '点点左侧投票或拍板 — 看右侧 DECISIONS.md 实时更新',
+          reset: '↺ 重置',
+          paneBoard: '团队决策板 — 点点看',
+          paneMd: '实时 DECISIONS.md（Claude & Cursor）',
+          copyMd: '复制 DECISIONS.md',
+          copiedMd: '✓ 已复制',
+          liveTag: '实时',
+          syncedTag: '刚刚同步',
+          zoneOpen: '讨论中',
+          zoneDecided: '已拍板',
+          zoneKilled: '明确不做',
+          ruledStamp: '明确不做',
+          revisitLabel: '仅当满足时重审：',
+          openEmpty: '所有待决项均已落定 — 点击任意卡片「重开」或点「重置」再试一次。',
+          decidedEmpty: '暂无已拍板决策。',
+          killedEmpty: '暂无明确不做的约束。',
+          btnAgree: '✓ 同意',
+          btnAgreed: '✓ 已同意',
+          btnLock: '→ 拍板锁定',
+          btnKill: '× 明确不做',
+          btnReopen: '↺ 重开',
+          youLabel: '你',
+          pendingPrefix: '· ',
+          agreedSuffix: '同意',
+          mdWhy: '原因：',
+          mdRevisit: '仅当满足时重审：',
+          mdNone: '_暂无_',
+          mdFooterLeft: '实时地址：<code>/api/boards/demo/decisions.md</code>',
+          mdFooterRight: 'MCP：<code>/api/mcp/demo</code>',
+          step1Title: '2 秒记下决策',
+          step1Desc: '敲一行字，或直接粘贴微信 / Slack 纪要，归入「讨论中 / 已拍板 / 明确不做」。输入时自动提示冲突规则。',
+          step2Title: '一条链接实时对齐',
+          step2Desc: '发给 2–5 人核心团队。一键表态、拍板锁定，并为否决项写明重审触发条件——无需登录墙，全员实时同步。',
+          step3Title: '直连 Claude Code 与 Cursor',
+          step3Desc: '每个看板实时输出三段式 DECISIONS.md 与双工具 MCP，让 AI 编程助手不再重复开发团队已经否决的方案。',
+          footerCopy: 'Zeno · 开源项目 (AGPL-3.0)',
+          footerDemo: '在线演示',
+          footerCreate: '创建看板',
+          cats: { product: '产品', tech: '技术', gtm: '商业' }
+        }
+      };
+
+      function createInitialItems() {
+        return [
+          {
+            id: 'd1',
+            seq: 1,
+            status: 'open',
+            category: 'gtm',
+            baseAgreed: ['Lin'],
+            pending: ['Maya'],
+            userAgreed: false,
+            totalTeam: 3,
+            en: {
+              title: 'Flat $29/team pricing for v1 — skip usage metering',
+              why: 'One simple price lets 2–5 person teams buy in 60 seconds without billing anxiety.',
+              revisit: 'Average team exceeds 500 synced decisions/month and infra costs spike'
+            },
+            zh: {
+              title: 'v1 采用 $29/团队一口价 — 不做按量计费',
+              why: '简单定价让 2–5 人团队 1 分钟下单，省去复杂计量与对账开发。',
+              revisit: '团队月均决策同步超 500 条且基础设施成本明显攀升'
+            }
+          },
+          {
+            id: 'd2',
+            seq: 2,
+            status: 'decided',
+            category: 'product',
+            baseAgreed: ['Lin', 'Chen', 'Maya'],
+            pending: [],
+            userAgreed: false,
+            totalTeam: 3,
+            en: {
+              title: 'Web PWA first — no native iOS app before 500 WAU',
+              why: 'One codebase lets a 3-person team ship daily fixes instead of waiting on App Store review.',
+              revisit: 'Weekly active users cross 500 and >35% sessions happen on mobile Safari'
+            },
+            zh: {
+              title: '优先做 Web PWA — 500 周活之前不做原生 iOS',
+              why: '单代码库让 3 人团队每天快速发布修复，不被 App Store 审核拖慢节奏。',
+              revisit: '周活突破 500 且移动端 Safari 访问占比超过 35%'
+            }
+          },
+          {
+            id: 'd3',
+            seq: 3,
+            status: 'decided',
+            category: 'tech',
+            baseAgreed: ['Lin', 'Chen', 'Maya'],
+            pending: [],
+            userAgreed: false,
+            totalTeam: 3,
+            en: {
+              title: 'Single Postgres database — no microservices or Redis',
+              why: 'Zero operational split-brain; one Postgres instance handles the next 18 months of load.',
+              revisit: 'Sustained p95 API latency exceeds 250ms after query indexing'
+            },
+            zh: {
+              title: '单库 Postgres — 不拆微服务，不引入 Redis',
+              why: '避免运维割裂；单实例 Postgres 足以支撑未来 18 个月业务规模。',
+              revisit: '索引优化后核心接口 p95 延迟仍持续高于 250ms'
+            }
+          },
+          {
+            id: 'd4',
+            seq: 4,
+            status: 'killed',
+            category: 'gtm',
+            baseAgreed: ['Lin', 'Chen', 'Maya'],
+            pending: [],
+            userAgreed: false,
+            totalTeam: 3,
+            en: {
+              title: 'No custom enterprise on-prem deployments this quarter',
+              why: 'Two weeks of custom DevOps for one prospect stalls the core beta launch.',
+              revisit: '3+ qualified customers commit >$20k ACV'
+            },
+            zh: {
+              title: '本季度不做企业私有化定制部署',
+              why: '为一个潜客投入两周定制运维会直接拖垮核心内测版本发布。',
+              revisit: '3 家以上合格客户明确承诺年单 >$20k'
+            }
+          }
+        ];
+      }
+
+      function detectInitialLang() {
+        try {
+          var saved = window.localStorage.getItem(STORAGE_KEY);
+          if (saved === 'en' || saved === 'zh') return saved;
+        } catch (e) { /* storage unavailable */ }
+        var navLang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+        return navLang.indexOf('zh') === 0 ? 'zh' : 'en';
+      }
+
+      var state = {
+        lang: detectInitialLang(),
+        rev: 1,
+        items: createInitialItems(),
+        prevMdLines: null,
+        syncTimer: null,
+        copyTimer: null
+      };
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function padSeq(n) {
+        return '#' + (n < 10 ? '0' + n : String(n));
+      }
+
+      function agreedCount(item) {
+        return Math.min(item.totalTeam, item.baseAgreed.length + (item.userAgreed ? 1 : 0));
+      }
+
+      function compileMarkdownLines(items, lang) {
+        var t = COPY[lang];
+        var decided = items.filter(function (i) { return i.status === 'decided'; });
+        var open = items.filter(function (i) { return i.status === 'open'; });
+        var killed = items.filter(function (i) { return i.status === 'killed'; });
+
+        var nsPrefix = lang === 'zh' ? '北极星目标：' : 'North Star: ';
+        var metaLine = lang === 'zh'
+          ? '> 版本：v' + state.rev + ' · ' + decided.length + ' 已拍板 · ' + open.length + ' 讨论中 · ' + killed.length + ' 明确不做'
+          : '> Version: v' + state.rev + ' · ' + decided.length + ' decided · ' + open.length + ' open · ' + killed.length + ' ruled out';
+        var hDecided = lang === 'zh' ? '## 已拍板 (Decided)' : '## Decided';
+        var hOpen = lang === 'zh' ? '## 讨论中 (Deciding)' : '## Deciding (Open)';
+        var hKilled = lang === 'zh' ? '## 明确不做 (Not Doing)' : '## Not Doing (Ruled Out)';
+
+        var lines = [];
+        lines.push({ text: '# ' + t.wbName + ' — DECISIONS.md', kind: 'h1' });
+        lines.push({ text: '> ' + nsPrefix + t.northStar, kind: 'quote' });
+        lines.push({ text: metaLine, kind: 'quote' });
+        lines.push({ text: '', kind: 'blank' });
+
+        lines.push({ text: hDecided, kind: 'h-decided' });
+        if (decided.length === 0) {
+          lines.push({ text: t.mdNone, kind: 'empty' });
+        } else {
+          decided.forEach(function (item) {
+            var c = item[lang];
+            var cat = t.cats[item.category] || item.category;
+            lines.push({
+              text: '- **' + padSeq(item.seq) + '** [' + cat + '] ' + c.title + ' — ✓ ' + agreedCount(item) + '/' + item.totalTeam,
+              kind: 'item'
+            });
+            lines.push({ text: '  - ' + t.mdWhy + ' ' + c.why, kind: 'detail' });
+          });
+        }
+
+        lines.push({ text: '', kind: 'blank' });
+        lines.push({ text: hOpen, kind: 'h-open' });
+        if (open.length === 0) {
+          lines.push({ text: t.mdNone, kind: 'empty' });
+        } else {
+          open.forEach(function (item) {
+            var c = item[lang];
+            var cat = t.cats[item.category] || item.category;
+            lines.push({
+              text: '- **' + padSeq(item.seq) + '** [' + cat + '] ' + c.title + ' — ✓ ' + agreedCount(item) + '/' + item.totalTeam + ' ' + t.agreedSuffix,
+              kind: 'item'
+            });
+            lines.push({ text: '  - ' + t.mdWhy + ' ' + c.why, kind: 'detail' });
+          });
+        }
+
+        lines.push({ text: '', kind: 'blank' });
+        lines.push({ text: hKilled, kind: 'h-killed' });
+        if (killed.length === 0) {
+          lines.push({ text: t.mdNone, kind: 'empty' });
+        } else {
+          killed.forEach(function (item) {
+            var c = item[lang];
+            var cat = t.cats[item.category] || item.category;
+            lines.push({ text: '- **' + padSeq(item.seq) + '** [' + cat + '] ' + c.title, kind: 'item' });
+            lines.push({ text: '  - ' + t.mdWhy + ' ' + c.why, kind: 'detail' });
+            lines.push({ text: '  - ' + t.mdRevisit + ' ' + c.revisit, kind: 'tripwire' });
+          });
+        }
+
+        return lines;
+      }
+
+      function renderStaticCopy() {
+        var t = COPY[state.lang];
+        document.documentElement.lang = t.htmlLang;
+        document.title = t.pageTitle;
+        var metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', t.pageDesc);
+
+        document.getElementById('lang-en').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
+        document.getElementById('lang-zh').setAttribute('aria-pressed', state.lang === 'zh' ? 'true' : 'false');
+
+        document.getElementById('nav-demo').textContent = t.navDemo;
+        document.getElementById('nav-create').textContent = t.navCreate;
+        document.getElementById('hero-title').textContent = t.heroTitle;
+        document.getElementById('hero-sub').innerHTML = t.heroSubHtml;
+
+        var nameInput = document.getElementById('board-name-input');
+        var creatorInput = document.getElementById('creator-name-input');
+        nameInput.placeholder = t.phProject;
+        nameInput.setAttribute('aria-label', t.phProject);
+        creatorInput.placeholder = t.phCreator;
+        creatorInput.setAttribute('aria-label', t.phCreator);
+
+        document.getElementById('create-board-submit').textContent = t.submitBoard;
+        document.getElementById('hero-demo-btn').textContent = t.heroDemo;
+
+        document.getElementById('wb-name').textContent = t.wbName;
+        document.getElementById('wb-hint').textContent = t.wbHint;
+        document.getElementById('sandbox-reset').textContent = t.reset;
+        document.getElementById('pane-board-label').textContent = t.paneBoard;
+        document.getElementById('pane-md-label').textContent = t.paneMd;
+
+        var copyBtn = document.getElementById('copy-md-btn');
+        if (!copyBtn.classList.contains('is-copied')) {
+          copyBtn.textContent = t.copyMd;
+        }
+
+        document.getElementById('md-footer').innerHTML = '<span>' + t.mdFooterLeft + '</span><span>' + t.mdFooterRight + '</span>';
+
+        document.getElementById('step-1-title').textContent = t.step1Title;
+        document.getElementById('step-1-desc').textContent = t.step1Desc;
+        document.getElementById('step-2-title').textContent = t.step2Title;
+        document.getElementById('step-2-desc').textContent = t.step2Desc;
+        document.getElementById('step-3-title').textContent = t.step3Title;
+        document.getElementById('step-3-desc').textContent = t.step3Desc;
+
+        document.getElementById('footer-copy').textContent = t.footerCopy;
+        document.getElementById('footer-demo').textContent = t.footerDemo;
+        document.getElementById('footer-create').textContent = t.footerCreate;
+      }
+
+      function renderCard(item, lang) {
+        var t = COPY[lang];
+        var c = item[lang];
+        var seq = padSeq(item.seq);
+        var cat = t.cats[item.category] || item.category;
+        var agreed = agreedCount(item);
+
+        if (item.status === 'open') {
+          var stanceChips = item.baseAgreed.map(function (name) {
+            return '<span class="stance-pill stance-pill--agreed">✓ ' + esc(name) + '</span>';
+          });
+          if (item.userAgreed) {
+            stanceChips.push('<span class="stance-pill stance-pill--agreed">✓ ' + esc(t.youLabel) + '</span>');
+          }
+          item.pending.forEach(function (name) {
+            stanceChips.push('<span class="stance-pill">' + esc(t.pendingPrefix + name) + '</span>');
+          });
+
+          return (
+            '<article class="card card--open" data-id="' + esc(item.id) + '">' +
+              '<div class="card-top">' +
+                '<span class="card-seq">' + seq + '</span>' +
+                '<h3 class="card-title">' + esc(c.title) + '</h3>' +
+                '<span class="card-meta-right"><span class="cat-tag">' + esc(cat) + '</span></span>' +
+              '</div>' +
+              '<p class="card-why">' + esc(c.why) + '</p>' +
+              '<div class="card-footer">' +
+                '<div class="stances">' + stanceChips.join('') + '</div>' +
+                '<div class="card-actions">' +
+                  '<button type="button" class="act-btn act-btn--agree" data-act="agree" data-id="' + esc(item.id) + '" aria-pressed="' + (item.userAgreed ? 'true' : 'false') + '">' +
+                    esc(item.userAgreed ? t.btnAgreed : t.btnAgree) + ' (' + agreed + '/' + item.totalTeam + ')' +
+                  '</button>' +
+                  '<button type="button" class="act-btn act-btn--decide" data-act="decide" data-id="' + esc(item.id) + '">' + esc(t.btnLock) + '</button>' +
+                  '<button type="button" class="act-btn act-btn--kill" data-act="kill" data-id="' + esc(item.id) + '">' + esc(t.btnKill) + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }
+
+        if (item.status === 'decided') {
+          return (
+            '<article class="card card--decided" data-id="' + esc(item.id) + '">' +
+              '<div class="card-top">' +
+                '<span class="card-seq">' + seq + '</span>' +
+                '<h3 class="card-title">' + esc(c.title) + '</h3>' +
+                '<span class="card-meta-right"><span class="cat-tag">' + esc(cat) + '</span></span>' +
+              '</div>' +
+              '<p class="card-why">' + esc(c.why) + '</p>' +
+              '<div class="card-footer">' +
+                '<div class="stances"><span class="stance-pill stance-pill--agreed">✓ ' + agreed + '/' + item.totalTeam + '</span></div>' +
+                '<div class="card-actions">' +
+                  '<button type="button" class="act-btn act-btn--subtle" data-act="reopen" data-id="' + esc(item.id) + '">' + esc(t.btnReopen) + '</button>' +
+                  '<button type="button" class="act-btn act-btn--subtle" data-act="kill" data-id="' + esc(item.id) + '">' + esc(t.btnKill) + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }
+
+        return (
+          '<article class="card card--killed" data-id="' + esc(item.id) + '">' +
+            '<div class="card-top">' +
+              '<span class="card-seq">' + seq + '</span>' +
+              '<h3 class="card-title">' + esc(c.title) + '</h3>' +
+              '<span class="card-meta-right"><span class="ruled-stamp">' + esc(t.ruledStamp) + '</span><span class="cat-tag">' + esc(cat) + '</span></span>' +
+            '</div>' +
+            '<p class="card-why">' + esc(c.why) + '</p>' +
+            '<div class="revisit-pill"><span class="revisit-label">' + esc(t.revisitLabel) + '</span><span>' + esc(c.revisit) + '</span></div>' +
+            '<div class="card-footer">' +
+              '<div class="stances"></div>' +
+              '<div class="card-actions">' +
+                '<button type="button" class="act-btn act-btn--subtle" data-act="reopen" data-id="' + esc(item.id) + '">' + esc(t.btnReopen) + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function renderSandbox(shouldFlashDiff) {
+        var t = COPY[state.lang];
+        var openItems = state.items.filter(function (i) { return i.status === 'open'; });
+        var decidedItems = state.items.filter(function (i) { return i.status === 'decided'; });
+        var killedItems = state.items.filter(function (i) { return i.status === 'killed'; });
+
+        document.getElementById('wb-counts').innerHTML =
+          '<span class="count-chip"><span class="dot dot--open"></span>' + openItems.length + ' ' + esc(t.zoneOpen) + '</span>' +
+          '<span class="count-chip"><span class="dot dot--decided"></span>' + decidedItems.length + ' ' + esc(t.zoneDecided) + '</span>' +
+          '<span class="count-chip"><span class="dot dot--killed"></span>' + killedItems.length + ' ' + esc(t.zoneKilled) + '</span>';
+
+        var zonesHtml = '';
+
+        zonesHtml += '<div class="zone">';
+        zonesHtml += '<div class="zone-header"><span class="zone-badge zone-badge--open"><span class="dot dot--open"></span>' + esc(t.zoneOpen) + ' (' + openItems.length + ')</span></div>';
+        if (openItems.length === 0) {
+          zonesHtml += '<div class="zone-empty">' + esc(t.openEmpty) + '</div>';
+        } else {
+          zonesHtml += openItems.map(function (item) { return renderCard(item, state.lang); }).join('');
+        }
+        zonesHtml += '</div>';
+
+        zonesHtml += '<div class="zone">';
+        zonesHtml += '<div class="zone-header"><span class="zone-badge zone-badge--decided"><span class="dot dot--decided"></span>' + esc(t.zoneDecided) + ' (' + decidedItems.length + ')</span></div>';
+        if (decidedItems.length === 0) {
+          zonesHtml += '<div class="zone-empty">' + esc(t.decidedEmpty) + '</div>';
+        } else {
+          zonesHtml += decidedItems.map(function (item) { return renderCard(item, state.lang); }).join('');
+        }
+        zonesHtml += '</div>';
+
+        zonesHtml += '<div class="zone">';
+        zonesHtml += '<div class="zone-header"><span class="zone-badge zone-badge--killed"><span class="dot dot--killed"></span>' + esc(t.zoneKilled) + ' (' + killedItems.length + ')</span></div>';
+        if (killedItems.length === 0) {
+          zonesHtml += '<div class="zone-empty">' + esc(t.killedEmpty) + '</div>';
+        } else {
+          zonesHtml += killedItems.map(function (item) { return renderCard(item, state.lang); }).join('');
+        }
+        zonesHtml += '</div>';
+
+        document.getElementById('board-zones').innerHTML = zonesHtml;
+
+        // Compile & render live DECISIONS.md with diff highlight flash
+        var mdLines = compileMarkdownLines(state.items, state.lang);
+        var prevSet = {};
+        if (shouldFlashDiff && state.prevMdLines) {
+          state.prevMdLines.forEach(function (txt) { prevSet[txt] = true; });
+        }
+
+        var mdHtml = mdLines.map(function (line) {
+          var cls = 'md-line md-line--' + line.kind;
+          if (shouldFlashDiff && line.kind !== 'blank' && !prevSet[line.text]) {
+            cls += ' md-line--changed';
+          }
+          return '<span class="' + cls + '">' + (line.text ? esc(line.text) : '&nbsp;') + '</span>';
+        }).join('');
+
+        document.getElementById('md-output').innerHTML = mdHtml;
+        state.prevMdLines = mdLines.map(function (l) { return l.text; });
+
+        var revEl = document.getElementById('md-rev');
+        if (shouldFlashDiff) {
+          revEl.textContent = 'v' + state.rev + ' · ' + t.syncedTag;
+          revEl.classList.add('is-synced');
+          if (state.syncTimer) clearTimeout(state.syncTimer);
+          state.syncTimer = setTimeout(function () {
+            revEl.classList.remove('is-synced');
+            revEl.textContent = 'v' + state.rev + ' · ' + COPY[state.lang].liveTag;
+          }, 1200);
+        } else {
+          revEl.classList.remove('is-synced');
+          revEl.textContent = 'v' + state.rev + ' · ' + t.liveTag;
+        }
+      }
+
+      function handleBoardClick(event) {
+        var btn = event.target.closest('button[data-act]');
+        if (!btn) return;
+        var act = btn.getAttribute('data-act');
+        var id = btn.getAttribute('data-id');
+        var item = null;
+        for (var i = 0; i < state.items.length; i++) {
+          if (state.items[i].id === id) {
+            item = state.items[i];
+            break;
+          }
+        }
+        if (!item) return;
+
+        if (act === 'agree') {
+          item.userAgreed = !item.userAgreed;
+        } else if (act === 'decide') {
+          item.status = 'decided';
+          if (item.baseAgreed.length < item.totalTeam) {
+            item.userAgreed = true;
+          }
+        } else if (act === 'kill') {
+          item.status = 'killed';
+        } else if (act === 'reopen') {
+          item.status = 'open';
+          if (item.baseAgreed.length >= item.totalTeam) {
+            item.baseAgreed = ['Lin', 'Chen'];
+            item.pending = ['Maya'];
+            item.userAgreed = false;
+          }
+        } else {
+          return;
+        }
+
+        state.rev += 1;
+        renderSandbox(true);
+      }
+
+      function setLanguage(lang) {
+        if (lang !== 'en' && lang !== 'zh') return;
+        state.lang = lang;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, lang);
+        } catch (e) { /* ignore storage restrictions */ }
+        renderStaticCopy();
+        renderSandbox(false);
+      }
+
+      function copyMarkdown() {
+        var text = compileMarkdownLines(state.items, state.lang).map(function (l) { return l.text; }).join('\n');
+        var btn = document.getElementById('copy-md-btn');
+
+        function markCopied() {
+          btn.classList.add('is-copied');
+          btn.textContent = COPY[state.lang].copiedMd;
+          if (state.copyTimer) clearTimeout(state.copyTimer);
+          state.copyTimer = setTimeout(function () {
+            btn.classList.remove('is-copied');
+            btn.textContent = COPY[state.lang].copyMd;
+          }, 1800);
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+            fallbackCopy(text, markCopied);
+          });
+        } else {
+          fallbackCopy(text, markCopied);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          onDone();
+        } catch (e) { /* noop */ }
+        document.body.removeChild(ta);
+      }
+
+      // Wire events
+      document.getElementById('board-zones').addEventListener('click', handleBoardClick);
+
+      document.getElementById('sandbox-reset').addEventListener('click', function () {
+        state.items = createInitialItems();
+        state.rev = 1;
+        renderSandbox(true);
+      });
+
+      document.getElementById('copy-md-btn').addEventListener('click', copyMarkdown);
+
+      document.getElementById('lang-en').addEventListener('click', function () { setLanguage('en'); });
+      document.getElementById('lang-zh').addEventListener('click', function () { setLanguage('zh'); });
+
+      document.getElementById('create-board-form').addEventListener('submit', function (event) {
+        var nameEl = document.getElementById('board-name-input');
+        var creatorEl = document.getElementById('creator-name-input');
+        nameEl.value = nameEl.value.trim();
+        creatorEl.value = creatorEl.value.trim();
+        if (!nameEl.value) {
+          event.preventDefault();
+          nameEl.focus();
+        }
+      });
+
+      // Initial paint
+      renderStaticCopy();
+      renderSandbox(false);
+    })();
+  </script>
+</body>
+</html>
